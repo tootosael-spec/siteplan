@@ -1,4 +1,0 @@
-import { cookies } from "next/headers";
-const enc=new TextEncoder();
-async function signature(value:string){const secret=process.env.SESSION_SECRET;if(!secret)throw new Error("SESSION_SECRET غير مضبوط");const key=await crypto.subtle.importKey("raw",enc.encode(secret),{name:"HMAC",hash:"SHA-256"},false,["sign"]);return Array.from(new Uint8Array(await crypto.subtle.sign("HMAC",key,enc.encode(value)))).map(x=>x.toString(16).padStart(2,"0")).join("");}
-export async function isAdmin(){const token=cookies().get("siteplan_admin")?.value;if(!token)return false;const [value,sig]=token.split(".");try{return !!value&&sig===await signature(value)&&Date.now()-Number(value)<604800000;}catch{return false;}}

@@ -1,0 +1,4 @@
+create extension if not exists pgcrypto;
+create table if not exists public.site_plans(id uuid primary key default gen_random_uuid(),client_name text not null,project_name text not null,site_type text not null check(site_type in('store','company','restaurant','personal')),sitemap_data jsonb not null default '{"pages":[],"connections":[]}'::jsonb,reviewed boolean not null default false,created_at timestamptz not null default now());
+alter table public.site_plans enable row level security;
+-- الخادم يستخدم Service Role Key ولا تكشف المفتاح للمتصفح.
