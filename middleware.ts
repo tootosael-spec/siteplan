@@ -1,0 +1,3 @@
+import { NextRequest,NextResponse } from "next/server";
+export function middleware(req:NextRequest){const p=req.nextUrl.pathname;if(p.startsWith("/api/admin/login"))return NextResponse.next();if(p==="/create"||p.startsWith("/dashboard")||p.startsWith("/api/admin")){if(!req.cookies.get("siteplan_admin")?.value){if(p.startsWith("/api/"))return NextResponse.json({error:"غير مصرح"},{status:401});const u=req.nextUrl.clone();u.pathname="/dashboard";return NextResponse.redirect(u);}}return NextResponse.next();}
+export const config={matcher:["/create","/dashboard/:path*","/api/admin/:path*"]};
