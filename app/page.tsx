@@ -119,6 +119,21 @@ function makeFiles(blocks: Block[], tech: Tech, projectName: string): ExportFile
   }
   return tech === "next" ? nextFiles : reactFiles;
 }
+async function optimizeImage(file: File): Promise<string> {
+  if (!file.type.startsWith("image/")) throw new Error("يرجى اختيار ملف صورة.");
+  if (file.size > 8 * 1024 * 1024) throw new Error("حجم الصورة أكبر من 8 ميجابايت.");
+  const bitmap = await createImageBitmap(file);
+  const scale = Math.min(1, 1600 / Math.max(bitmap.width, bitmap.height));
+  const canvas = document.createElement("canvas");
+  canvas.width = Math.max(1, Math.round(bitmap.width * scale));
+  canvas.height = Math.max(1, Math.round(bitmap.height * scale));
+  const context = canvas.getContext("2d");
+  if (!context) throw new Error("تعذر تجهيز الصورة في المتصفح.");
+  context.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+  bitmap.close();
+  return canvas.toDataURL("image/jpeg", 0.82);
+}
+
 function downloadText(name: string, content: string) {
   const url = URL.createObjectURL(new Blob([content], { type: "text/plain;charset=utf-8" }));
   const a = document.createElement("a"); a.href = url; a.download = name; a.click(); URL.revokeObjectURL(url);
@@ -163,6 +178,7 @@ export default function Home() {
   const [past, setPast] = useState<Block[][]>([]);
   const [future, setFuture] = useState<Block[][]>([]);
   const [ready, setReady] = useState(false);
+  const [imageStatus, setImageStatus] = useState("");
   const selected = blocks.find(b => b.id === selectedId) ?? null;
   const files = useMemo(() => makeFiles(blocks, tech, projectName), [blocks, tech, projectName]);
   const currentFile = files[Math.min(codeFile, files.length - 1)];
@@ -320,7 +336,13 @@ export default function Home() {
               <label className="block text-[11px] font-bold">العنوان<input value={selected.title} onChange={e=>updateSelected("title",e.target.value)} className="mt-1 w-full rounded-lg border p-2 text-xs"/></label>
               <label className="block text-[11px] font-bold">النص / الوصف<textarea value={selected.text} onChange={e=>updateSelected("text",e.target.value)} rows={3} className="mt-1 w-full rounded-lg border p-2 text-xs"/></label>
               <label className="block text-[11px] font-bold">رابط الزر<input value={selected.href} onChange={e=>updateSelected("href",e.target.value)} dir="ltr" className="mt-1 w-full rounded-lg border p-2 text-xs"/></label>
-              {selected.type === "image" && <label className="block text-[11px] font-bold">رابط الصورة<input value={selected.imageUrl} onChange={e=>updateSelected("imageUrl",e.target.value)} dir="ltr" placeholder="https://..." className="mt-1 w-full rounded-lg border p-2 text-xs"/></label>}
+              {selected.type === "image" && <div className="space-y-2">
+                <label className="block text-[11px] font-bold">رفع صورة من الهاتف<input type="file" accept="image/*" onChange={async e=>{const file=e.target.files?.[0];if(!file)return;setImageStatus("جارٍ تجهيز الصورة…");try{const data=await optimizeImage(file);updateSelected("imageUrl",data);setImageStatus("تمت إضافة الصورة وحفظها مع المشروع ✓");}catch(err){setImageStatus(err instanceof Error?err.message:"تعذر رفع الصورة");}e.currentTarget.value="";}} className="mt-1 w-full rounded-lg border bg-white p-2 text-[11px]"/></label>
+                <p className="text-[10px] text-slate-500">يدعم الصور حتى 8 ميجابايت، ويضغطها تلقائياً لتناسب التخزين والتصدير.</p>
+                {imageStatus && <p className="text-[10px] text-blue-700">{imageStatus}</p>}
+                <label className="block text-[11px] font-bold">أو رابط الصورة<input value={selected.imageUrl.startsWith("data:")?"":selected.imageUrl} onChange={e=>updateSelected("imageUrl",e.target.value)} dir="ltr" placeholder="https://..." className="mt-1 w-full rounded-lg border p-2 text-xs"/></label>
+                {selected.imageUrl && <button onClick={()=>{updateSelected("imageUrl","");setImageStatus("");}} className="rounded-lg border border-red-200 px-3 py-1 text-[10px] text-red-600">إزالة الصورة</button>}
+              </div>}
               <div className="grid grid-cols-2 gap-2">
                 <label className="text-[11px] font-bold">حجم الخط<input type="number" min="10" max="72" value={selected.fontSize} onChange={e=>updateSelected("fontSize",Math.max(10,Math.min(72,Number(e.target.value))))} className="mt-1 w-full rounded-lg border p-2"/></label>
                 <label className="text-[11px] font-bold">المحاذاة<select value={selected.align} onChange={e=>updateSelected("align",e.target.value)} className="mt-1 w-full rounded-lg border p-2"><option value="right">يمين</option><option value="center">وسط</option><option value="left">يسار</option></select></label>
