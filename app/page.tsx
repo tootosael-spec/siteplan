@@ -4,7 +4,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 
 type BlockType = "header" | "hero" | "text" | "products" | "button" | "image" | "features" | "footer" | "spacer";
 type Device = "mobile" | "tablet" | "desktop";
-type Tech = "next" | "react" | "html" | "vue";
+type Tech = "next" | "next-tailwind" | "react" | "react-tailwind" | "html" | "vue";
 type Block = {
   id: string; type: BlockType; title: string; text: string; textColor: string; backgroundColor: string;
   fontSize: number; fontFamily: string; align: "right" | "center" | "left";
@@ -56,40 +56,62 @@ function makeFiles(blocks: Block[], tech: Tech, projectName: string): ExportFile
   const visible = blocks.filter(b => !b.hidden);
   const html = visible.map(blockHtml).join("\n");
   const safeName = projectName.trim().toLowerCase().replace(/[^a-z0-9-]+/g, "-") || "template-project";
+  const readme = (kind: string) => \`# \${projectName}\n\nمشروع \${kind} مولّد بواسطة Template Studio.\n\nشغّل \` + "\`npm install\`" + \` ثم \` + "\`npm run dev\`" + \`.\n\`;
   if (tech === "html") return [
-    { name: "index.html", content: `<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${esc(projectName)}</title><link rel="stylesheet" href="styles.css"></head><body><main class="page">${html}</main></body></html>` },
+    { name: "index.html", content: \`<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>\${esc(projectName)}</title><link rel="stylesheet" href="styles.css"></head><body><main class="page">\${html}</main><script src="app.js" defer></script></body></html>\` },
     { name: "styles.css", content: css },
-    { name: "README.md", content: `# ${projectName}\n\nافتح index.html في المتصفح.\n` },
+    { name: "app.js", content: 'document.documentElement.classList.add("template-studio-ready");\\n// أضف تفاعلات مشروعك هنا.\\n' },
+    { name: "README.md", content: readme("HTML وCSS وJavaScript") },
   ];
   if (tech === "vue") return [
-    { name: "src/App.vue", content: `<template><main class="page"><div v-html="content"></div></main></template>\n<script setup>\nconst content = ${JSON.stringify(html)};\n</script>\n<style>${css}</style>\n` },
-    { name: "package.json", content: JSON.stringify({ name: safeName, version: "1.0.0", scripts: { dev: "vite", build: "vite build" }, dependencies: { vue: "^3.5.0" }, devDependencies: { vite: "^6.0.0" } }, null, 2) },
-    { name: "index.html", content: '<div id="app"></div><script type="module" src="/src/main.js"></script>' },
+    { name: "src/App.vue", content: \`<template><main class="page"><div v-html="content"></div></main></template>\n<script setup>\nconst content = \${JSON.stringify(html)};\n</script>\n<style>\${css}</style>\n\` },
     { name: "src/main.js", content: 'import { createApp } from "vue"; import App from "./App.vue"; createApp(App).mount("#app");' },
+    { name: "index.html", content: '<!doctype html><html lang="ar" dir="rtl"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Template Studio</title></head><body><div id="app"></div><script type="module" src="/src/main.js"></script></body></html>' },
+    { name: "vite.config.js", content: 'import { defineConfig } from "vite"; import vue from "@vitejs/plugin-vue"; export default defineConfig({ plugins: [vue()] });' },
+    { name: "package.json", content: JSON.stringify({ name: safeName, version: "1.0.0", scripts: { dev: "vite", build: "vite build" }, dependencies: { vue: "^3.5.0" }, devDependencies: { vite: "^6.0.0", "@vitejs/plugin-vue": "^5.2.0" } }, null, 2) },
+    { name: "README.md", content: readme("Vue 3") },
   ];
   const jsx = visible.map(b => {
-    const common = `style={{color:${JSON.stringify(b.textColor)},backgroundColor:${JSON.stringify(b.backgroundColor)},fontSize:${b.fontSize},fontFamily:${JSON.stringify(b.fontFamily)},textAlign:${JSON.stringify(b.align)},padding:${b.padding},borderRadius:${b.radius},opacity:${b.opacity / 100},boxShadow:${b.shadow ? '"0 8px 24px #17203318"' : '"none"'}}}`;
+    const common = \`style={{color:\${JSON.stringify(b.textColor)},backgroundColor:\${JSON.stringify(b.backgroundColor)},fontSize:\${b.fontSize},fontFamily:\${JSON.stringify(b.fontFamily)},textAlign:\${JSON.stringify(b.align)},padding:\${b.padding},borderRadius:\${b.radius},opacity:\${b.opacity / 100},boxShadow:\${b.shadow ? '"0 8px 24px #17203318"' : '"none"'}}}\`;
     const t = esc(b.title), d = esc(b.text);
-    if (b.type === "header") return `<header ${common}><strong>${t}</strong><nav>${d.split("·").map(x => `<a href="#">${x.trim()}</a>`).join("")}</nav></header>`;
-    if (b.type === "hero") return `<section ${common}><h1>${t}</h1><p>${d}</p><a href=${JSON.stringify(b.href)}>تسوق الآن</a></section>`;
-    if (b.type === "image") return `<figure ${common}>${b.imageUrl ? `<img src=${JSON.stringify(b.imageUrl)} alt=${JSON.stringify(d)} />` : "<div className='image-placeholder'>مساحة الصورة</div>"}<figcaption>${d}</figcaption></figure>`;
-    if (b.type === "button") return `<section ${common}><a href=${JSON.stringify(b.href)}>${d || t}</a></section>`;
+    if (b.type === "header") return \`<header \${common}><strong>\${t}</strong><nav>\${d.split("·").map(x => \`<a href="#">\${x.trim()}</a>\`).join(" ")}</nav></header>\`;
+    if (b.type === "hero") return \`<section \${common}><h1>\${t}</h1><p>\${d}</p><a href=\${JSON.stringify(b.href)}>تسوق الآن</a></section>\`;
+    if (b.type === "image") return \`<figure \${common}>\${b.imageUrl ? \`<img src=\${JSON.stringify(b.imageUrl)} alt=\${JSON.stringify(d)} />\` : "<div className='image-placeholder'>مساحة الصورة</div>"}<figcaption>\${d}</figcaption></figure>\`;
+    if (b.type === "button") return \`<section \${common}><a href=\${JSON.stringify(b.href)}>\${d || t}</a></section>\`;
     if (b.type === "spacer") return "<div className='spacer' />";
-    return `<section ${common}><h2>${t}</h2><p>${d}</p></section>`;
+    if (b.type === "products") return \`<section \${common}><h2>\${t}</h2><p>\${d}</p><div className="product-grid">{[1,2,3].map(n => <article className="product-card" key={n}><div className="product-image" /><strong>{\`منتج \${n}\`}</strong><span>99 ر.س</span></article>)}</div></section>\`;
+    if (b.type === "features") return \`<section \${common}><h2>\${t}</h2><div className="feature-list">\${d.split("·").map((x,i) => \`<span key={\${i}}>\${x.trim()}</span>\`)}</div></section>\`;
+    if (b.type === "footer") return \`<footer \${common}><strong>\${t}</strong><p>\${d}</p></footer>\`;
+    return \`<section \${common}><h2>\${t}</h2><p>\${d}</p></section>\`;
   }).join("\n      ");
-  const component = `export default function App() { return <main className="page">\n      ${jsx}\n    </main>; }\n`;
-  return tech === "next" ? [
-    { name: "app/page.tsx", content: '"use client";\n\n' + component },
-    { name: "app/globals.css", content: css },
-    { name: "app/layout.tsx", content: 'import "./globals.css";\nexport const metadata = { title: ' + JSON.stringify(projectName) + ' };\nexport default function RootLayout({children}:{children:React.ReactNode}) { return <html lang="ar" dir="rtl"><body>{children}</body></html>; }' },
-    { name: "package.json", content: JSON.stringify({ name: safeName, version: "1.0.0", scripts: { dev: "next dev", build: "next build", start: "next start" }, dependencies: { next: "14.2.25", react: "^18.3.1", "react-dom": "^18.3.1" } }, null, 2) },
-    { name: "README.md", content: `# ${projectName}\n\nمشروع Next.js مولّد بواسطة Template Studio.\n` },
-  ] : [
-    { name: "src/App.tsx", content: component },
+  const component = \`export default function App() { return <main className="page">\n      \${jsx}\n    </main>; }\n\`;
+  const reactFiles: ExportFile[] = [
+    { name: "src/App.tsx", content: 'import "./styles.css";\\n' + component },
+    { name: "src/main.tsx", content: 'import React from "react"; import { createRoot } from "react-dom/client"; import App from "./App"; createRoot(document.getElementById("root")!).render(<React.StrictMode><App /></React.StrictMode>);' },
     { name: "src/styles.css", content: css },
-    { name: "package.json", content: JSON.stringify({ name: safeName, version: "1.0.0", scripts: { dev: "vite", build: "vite build" }, dependencies: { react: "^18.3.1", "react-dom": "^18.3.1" }, devDependencies: { vite: "^6.0.0", typescript: "^5.7.2" } }, null, 2) },
-    { name: "README.md", content: `# ${projectName}\n\nمشروع React مولّد بواسطة Template Studio.\n` },
+    { name: "index.html", content: '<!doctype html><html lang="ar" dir="rtl"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>' + esc(projectName) + '</title></head><body><div id="root"></div><script type="module" src="/src/main.tsx"></script></body></html>' },
+    { name: "vite.config.ts", content: 'import { defineConfig } from "vite"; import react from "@vitejs/plugin-react"; export default defineConfig({ plugins: [react()] });' },
+    { name: "tsconfig.json", content: JSON.stringify({ compilerOptions: { target: "ES2020", useDefineForClassFields: true, lib: ["ES2020", "DOM", "DOM.Iterable"], allowJs: false, skipLibCheck: true, esModuleInterop: true, allowSyntheticDefaultImports: true, strict: true, forceConsistentCasingInFileNames: true, module: "ESNext", moduleResolution: "Bundler", resolveJsonModule: true, isolatedModules: true, noEmit: true, jsx: "react-jsx" }, include: ["src"] }, null, 2) },
+    { name: "package.json", content: JSON.stringify({ name: safeName, version: "1.0.0", type: "module", scripts: { dev: "vite", build: "tsc --noEmit && vite build" }, dependencies: { react: "^18.3.1", "react-dom": "^18.3.1" }, devDependencies: { vite: "^6.0.0", typescript: "^5.7.2", "@vitejs/plugin-react": "^4.3.4", "@types/react": "^18.3.12", "@types/react-dom": "^18.3.1" } }, null, 2) },
+    { name: "README.md", content: readme("React وTypeScript") },
   ];
+  const nextFiles: ExportFile[] = [
+    { name: "app/page.tsx", content: '"use client";\\n\\n' + component },
+    { name: "app/globals.css", content: css },
+    { name: "app/layout.tsx", content: 'import "./globals.css";\\nexport const metadata = { title: ' + JSON.stringify(projectName) + ' };\\nexport default function RootLayout({children}:{children:React.ReactNode}) { return <html lang="ar" dir="rtl"><body>{children}</body></html>; }' },
+    { name: "tsconfig.json", content: JSON.stringify({ compilerOptions: { target: "ES2017", lib: ["dom", "dom.iterable", "esnext"], allowJs: true, skipLibCheck: true, strict: true, noEmit: true, esModuleInterop: true, module: "esnext", moduleResolution: "bundler", resolveJsonModule: true, isolatedModules: true, jsx: "preserve", incremental: true, plugins: [{ name: "next" }] }, include: ["next-env.d.ts", ".next/types/**/*.ts", "**/*.ts", "**/*.tsx"], exclude: ["node_modules"] }, null, 2) },
+    { name: "next-env.d.ts", content: '/// <reference types="next" />\\n/// <reference types="next/image-types/global" />\\n' },
+    { name: "package.json", content: JSON.stringify({ name: safeName, version: "1.0.0", scripts: { dev: "next dev", build: "next build", start: "next start" }, dependencies: { next: "14.2.25", react: "^18.3.1", "react-dom": "^18.3.1" }, devDependencies: { typescript: "^5.7.2", "@types/node": "^20.17.10", "@types/react": "^18.3.12", "@types/react-dom": "^18.3.1" } }, null, 2) },
+    { name: "README.md", content: readme("Next.js وTypeScript") },
+  ];
+  const tailwindFiles: ExportFile[] = [
+    { name: "tailwind.config.ts", content: 'import type { Config } from "tailwindcss"; export default { content: ["./index.html", "./src/**/*.{js,ts,jsx,tsx}"], theme: { extend: {} }, plugins: [] } satisfies Config;' },
+    { name: "postcss.config.js", content: 'export default { plugins: { tailwindcss: {}, autoprefixer: {} } };' },
+    { name: "src/tailwind.css", content: '@tailwind base;\\n@tailwind components;\\n@tailwind utilities;\\n' },
+  ];
+  if (tech === "react-tailwind") return [...reactFiles, ...tailwindFiles, { name: "package.json", content: JSON.stringify({ name: safeName, version: "1.0.0", type: "module", scripts: { dev: "vite", build: "tsc --noEmit && vite build" }, dependencies: { react: "^18.3.1", "react-dom": "^18.3.1" }, devDependencies: { vite: "^6.0.0", typescript: "^5.7.2", "@vitejs/plugin-react": "^4.3.4", "@types/react": "^18.3.12", "@types/react-dom": "^18.3.1", tailwindcss: "^3.4.17", postcss: "^8.4.49", autoprefixer: "^10.4.20" } }, null, 2) }];
+  if (tech === "next-tailwind") return [...nextFiles, ...tailwindFiles.map(x => ({ ...x, name: x.name.replace("src/tailwind.css", "app/tailwind.css") })), { name: "package.json", content: JSON.stringify({ name: safeName, version: "1.0.0", scripts: { dev: "next dev", build: "next build", start: "next start" }, dependencies: { next: "14.2.25", react: "^18.3.1", "react-dom": "^18.3.1" }, devDependencies: { typescript: "^5.7.2", "@types/node": "^20.17.10", "@types/react": "^18.3.12", "@types/react-dom": "^18.3.1", tailwindcss: "^3.4.17", postcss: "^8.4.49", autoprefixer: "^10.4.20" } }, null, 2) }];
+  return tech === "next" ? nextFiles : reactFiles;
 }
 function downloadText(name: string, content: string) {
   const url = URL.createObjectURL(new Blob([content], { type: "text/plain;charset=utf-8" }));
@@ -274,7 +296,7 @@ export default function Home() {
             </div>
           </div>
           <div className="rounded-2xl border border-slate-200 bg-white p-3">
-            <div className="mb-3 flex flex-wrap items-center justify-between gap-2"><h2 className="text-sm font-black">توليد المشروع</h2><select value={tech} onChange={e => { setTech(e.target.value as Tech); setCodeFile(0); }} className="rounded-lg border px-3 py-2 text-xs"><option value="next">Next.js + TypeScript</option><option value="react">React + TypeScript</option><option value="html">HTML + CSS</option><option value="vue">Vue 3</option></select></div>
+            <div className="mb-3 flex flex-wrap items-center justify-between gap-2"><h2 className="text-sm font-black">توليد المشروع</h2><select value={tech} onChange={e => { setTech(e.target.value as Tech); setCodeFile(0); }} className="rounded-lg border px-3 py-2 text-xs"><option value="next">Next.js + TypeScript</option><option value="next-tailwind">Next.js + Tailwind</option><option value="react">React + TypeScript</option><option value="react-tailwind">React + Tailwind</option><option value="html">HTML + CSS + JavaScript</option><option value="vue">Vue 3</option></select></div>
             <div className="flex flex-wrap gap-2"><button onClick={() => downloadText(currentFile.name.split("/").pop() || "file.txt", currentFile.content)} className="rounded-lg border px-3 py-2 text-xs">تنزيل الملف المحدد</button><button onClick={() => downloadZip(files)} className="rounded-lg bg-slate-900 px-4 py-2 text-xs font-bold text-white">تنزيل المشروع ZIP ({files.length} ملفات)</button><button onClick={copyCode} className="rounded-lg border px-3 py-2 text-xs">{copied ? "تم النسخ ✓" : "نسخ الملف"}</button></div>
             {showCode && <div className="mt-3 overflow-hidden rounded-xl bg-[#101827] text-white"><div className="flex flex-wrap gap-1 border-b border-white/10 p-2">{files.map((f,i) => <button key={f.name} onClick={() => setCodeFile(i)} className={`rounded-lg px-2 py-1 text-[10px] ${codeFile === i ? "bg-white text-slate-900" : "bg-white/10"}`}>{f.name}</button>)}</div><pre dir="ltr" className="max-h-[360px] overflow-auto whitespace-pre-wrap break-words p-3 text-left text-[10px] leading-5 text-emerald-200">{currentFile.content}</pre></div>}
             <p className="mt-2 text-[10px] text-slate-500">يُنشأ مجلد المشروع حسب التقنية المختارة، مع ملفاته الأساسية. الصور الخارجية تبقى روابط كما أدخلتها.</p>
