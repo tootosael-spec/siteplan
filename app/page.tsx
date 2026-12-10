@@ -38,10 +38,10 @@ const makeBlock = (type: BlockType): Block => {
 };
 const esc = (s: string) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&#39;");
 const styleFor = (b: Block) => `color:${b.textColor};background:${b.backgroundColor};font-size:${b.fontSize}px;font-family:${b.fontFamily};text-align:${b.align};padding:${b.padding}px;border-radius:${b.radius}px;opacity:${b.opacity / 100};${b.shadow ? "box-shadow:0 8px 24px #17203318;" : ""}`;
-function blockHtml(b: Block) {
+function blockHtml(b: Block, pageLinks: string[] = []) {
   const title = esc(b.title), body = esc(b.text), style = styleFor(b);
   switch (b.type) {
-    case "header": return `<header class="site-header" style="${style}"><strong>${title}</strong><nav>${body.split("·").map(x => `<a href="#">${x.trim()}</a>`).join(" ")}</nav></header>`;
+    case "header": return `<header class="site-header" style="${style}"><strong>${title}</strong><nav>${body.split("·").map((x, i) => `<a href="${pageLinks[i] || "#"}">${x.trim()}</a>`).join(" ")}</nav></header>`;
     case "hero": return `<section class="hero" style="${style}"><h1>${title}</h1><p>${body}</p><a class="primary-button" href="${esc(b.href)}">تسوق الآن</a></section>`;
     case "text": return `<section class="text-section" style="${style}"><h2>${title}</h2><p>${body}</p></section>`;
     case "products": return `<section class="products" style="${style}"><h2>${title}</h2><p>${body}</p><div class="product-grid">${[1,2,3].map(n => `<article class="product-card"><div class="product-image"></div><strong>منتج ${n}</strong><span>99 ر.س</span></article>`).join("")}</div></section>`;
@@ -53,17 +53,26 @@ function blockHtml(b: Block) {
   }
 }
 const css = `:root{font-family:Arial,sans-serif;color:#172033;background:#fff}*{box-sizing:border-box}body{margin:0}.page{max-width:1200px;margin:auto;padding:24px}.site-header{display:flex;justify-content:space-between;gap:20px;align-items:center}.site-header nav{display:flex;gap:18px;flex-wrap:wrap}.site-header a{color:inherit;text-decoration:none}.hero{padding:64px 7%;background:linear-gradient(120deg,#eef3ff,#f4f8ff)}.hero h1{font-size:clamp(30px,5vw,52px);margin:0 0 14px}.hero p,.text-section p,.products p{line-height:1.9;color:#64748b}.primary-button{display:inline-block;margin-top:18px;padding:13px 22px;border-radius:10px;background:#2457c5;color:white;text-decoration:none;font-weight:bold}.text-section,.products,.features{padding:38px 4%}.product-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;margin-top:20px}.product-card{display:grid;gap:10px;padding:14px;border:1px solid #e5e7eb;border-radius:14px}.product-image,.image-placeholder{min-height:150px;border-radius:10px;background:linear-gradient(135deg,#e9edfa,#f3f5fa)}.product-card span{color:#2457c5}.image-section img{width:100%;height:auto;display:block;border-radius:inherit}.action-section{padding:24px 4%}.image-section{margin:24px 4%}.feature-list{display:flex;flex-wrap:wrap;gap:12px;margin-top:18px}.feature-list span{padding:14px 18px;border-radius:12px;background:#f5f7fb}.site-footer{margin-top:30px;padding:30px;text-align:center;color:white;background:#172033}.spacer{height:56px}@media(max-width:640px){.page{padding:12px}.site-header{align-items:flex-start;flex-direction:column}.product-grid{grid-template-columns:1fr}.hero{padding:42px 22px}}`;
-function makeFiles(blocks: Block[], tech: Tech, projectName: string): ExportFile[] {
+function makeFiles(blocks: Block[], tech: Tech, projectName: string, projectPages: StudioPage[] = []): ExportFile[] {
   const visible = blocks.filter(b => !b.hidden);
   const html = visible.map(blockHtml).join("\n");
   const safeName = projectName.trim().toLowerCase().replace(/[^a-z0-9-]+/g, "-") || "template-project";
   const readme = (kind: string) => `# ${projectName}\n\nمشروع ${kind} مولّد بواسطة Template Studio.\n\nشغّل npm install ثم npm run dev.\n`;
-  if (tech === "html") return [
-    { name: "index.html", content: `<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${esc(projectName)}</title><link rel="stylesheet" href="styles.css"></head><body><main class="page">${html}</main><script src="app.js" defer></script></body></html>` },
-    { name: "styles.css", content: css },
-    { name: "app.js", content: 'document.documentElement.classList.add("template-studio-ready");\n// أضف تفاعلات مشروعك هنا.\n' },
-    { name: "README.md", content: readme("HTML وCSS وJavaScript") },
-  ];
+  if (tech === "html") {
+    const allPages = projectPages.length ? projectPages : [{ id: "home", name: "الرئيسية", blocks }];
+    const slug = (name: string, index: number) => index === 0 ? "index" : (name.trim().toLowerCase().replace(/[^a-z0-9\u0600-\u06ff-]+/g, "-").replace(/^-+|-+$/g, "") || "page-" + (index + 1));
+    const slugs = allPages.map((page, index) => slug(page.name, index));
+    const pageFiles = allPages.map((page, index) => {
+      const nested = index > 0;
+      const links = slugs.map((item, linkIndex) => nested ? (linkIndex === 0 ? "../index.html" : item + ".html") : (linkIndex === 0 ? "index.html" : "pages/" + item + ".html"));
+      const pageHtml = page.blocks.filter(b => !b.hidden).map(b => blockHtml(b, links)).join("\n");
+      const cssPath = nested ? "../styles.css" : "styles.css";
+      const jsPath = nested ? "../app.js" : "app.js";
+      const content = '<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>' + esc(page.name || projectName) + '</title><link rel="stylesheet" href="' + cssPath + '"></head><body><main class="page">' + pageHtml + '</main><script src="' + jsPath + '" defer></script></body></html>';
+      return { name: index === 0 ? "index.html" : "pages/" + slugs[index] + ".html", content };
+    });
+    return [...pageFiles, { name: "styles.css", content: css }, { name: "app.js", content: 'document.documentElement.classList.add("template-studio-ready");\n// أضف تفاعلات مشروعك هنا.\n' }, { name: "README.md", content: readme("HTML متعدد الصفحات") + "\nعدد الصفحات: " + allPages.length + "\nالصفحة الرئيسية: index.html\n" }];
+  }
   if (tech === "vue") return [
     { name: "src/App.vue", content: `<template><main class="page"><div v-html="content"></div></main></template>\n<script setup>\nconst content = ${JSON.stringify(html)};\n</script>\n<style>${css}</style>\n` },
     { name: "src/main.js", content: 'import { createApp } from "vue"; import App from "./App.vue"; createApp(App).mount("#app");' },
@@ -183,7 +192,7 @@ export default function Home() {
   const [ready, setReady] = useState(false);
   const [imageStatus, setImageStatus] = useState("");
   const selected = blocks.find(b => b.id === selectedId) ?? null;
-  const files = useMemo(() => makeFiles(blocks, tech, projectName), [blocks, tech, projectName]);
+  const files = useMemo(() => makeFiles(blocks, tech, projectName, pages), [blocks, tech, projectName, pages]);
   const currentFile = files[Math.min(codeFile, files.length - 1)];
   const frameWidth = device === "mobile" ? "390px" : device === "tablet" ? "768px" : "100%";
   const previewBlocks = blocks.filter(b => !b.hidden);
