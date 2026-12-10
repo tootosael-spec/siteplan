@@ -1,5 +1,6 @@
-import {cert,getApps,initializeApp,applicationDefault} from "firebase-admin/app";
-import {getFirestore,Firestore} from "firebase-admin/firestore";
+import {cert,getApps,initializeApp} from "firebase-admin/app";
+import {getFirestore} from "firebase-admin/firestore";
+import type {Firestore} from "firebase-admin/firestore";
 
 let firestore:Firestore|undefined;
 
