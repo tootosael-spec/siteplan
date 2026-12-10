@@ -46,4 +46,3 @@ export default function ClientPlan({params}:{params:{id:string}}){
   {error&&<p className="error-message">{error}</p>}
  </main>
 }
-}
