@@ -17,7 +17,9 @@ export async function GET(){
         project_name:String(data.project_name||"مشروع بدون اسم"),
         client_name:String(data.client_name||"غير مسجل"),
         customer_phone:String(data.customer_phone||"غير مسجل"),
-        created_at:createdAt
+        created_at:createdAt,
+        page_count:Array.isArray(data.sitemap_data?.pages)?data.sitemap_data.pages.length:0,
+        design_code:JSON.stringify(data.sitemap_data||{pages:[]},null,2)
       };
     }).sort((a,b)=>(b.created_at||"").localeCompare(a.created_at||""));
     return NextResponse.json({plans});
