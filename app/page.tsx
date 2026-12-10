@@ -41,6 +41,9 @@ function makeReactCode(blocks: Block[]) {
       case "footer": return `      <footer className="site-footer"><strong>${title}</strong><p>${body}</p></footer>`;
       default: return `      <div className="spacer" aria-hidden="true" />`;
     }
+  }).map((markup, index) => {
+    const b = blocks[index];
+    return "      <div style={{ color: '" + b.textColor + "', backgroundColor: '" + b.backgroundColor + "' }}>\n" + markup + "\n      </div>";
   }).join("\n");
   return `export default function Page() {\n  return (\n    <main className="page">\n${render}\n    </main>\n  );\n}\n`;
 }
