@@ -97,7 +97,7 @@ function downloadText(name: string, content: string) {
 }
 function crc32(bytes: Uint8Array) {
   let crc = -1;
-  for (const byte of bytes) { crc ^= byte; for (let j = 0; j < 8; j++) crc = (crc >>> 1) ^ (crc & 1 ? 0xedb88320 : 0); }
+  bytes.forEach((byte) => { crc ^= byte; for (let j = 0; j < 8; j++) crc = (crc >>> 1) ^ (crc & 1 ? 0xedb88320 : 0); });
   return (crc ^ -1) >>> 0;
 }
 async function downloadZip(files: ExportFile[]) {
