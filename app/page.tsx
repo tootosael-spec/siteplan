@@ -103,7 +103,7 @@ function makeFiles(blocks: Block[], tech: Tech, projectName: string, projectPage
       path: pagePaths[index],
       html: page.blocks.filter(b => !b.hidden).map(b => blockHtml(b, pageLinks)).join("\n")
     }));
-    const content = "const pages = " + JSON.stringify(pageContents) + ";\nconst currentPath = window.location.pathname.replace(/\\\\/$/, '') || '/';\nconst content = (pages.find(page => page.path === currentPath) || pages[0]).html;";
+    const content = "const pages = " + JSON.stringify(pageContents) + ";\nconst rawPath = window.location.pathname;\nconst currentPath = rawPath.length > 1 && rawPath.endsWith('/') ? rawPath.slice(0, -1) : rawPath;\nconst content = (pages.find(page => page.path === currentPath) || pages[0]).html;";
     return [
       { name: "src/App.vue", content: '<template><main class="page"><div v-html="content"></div></main></template>\n<script setup>\n' + content + '\n</script>\n<style>' + css + '</style>\n' },
       { name: "src/main.js", content: 'import { createApp } from "vue"; import App from "./App.vue"; createApp(App).mount("#app");' },
@@ -139,7 +139,7 @@ function makeFiles(blocks: Block[], tech: Tech, projectName: string, projectPage
   ];
   const tailwindFiles: ExportFile[] = [
     { name: "tailwind.config.ts", content: 'import type { Config } from "tailwindcss"; export default { content: ["./index.html", "./src/**/*.{js,ts,jsx,tsx}"], theme: { extend: {} }, plugins: [] } satisfies Config;' },
-    { name: "postcss.config.js", content: '@tailwind base;\n@tailwind components;\n@tailwind utilities;\n' },
+    { name: "postcss.config.js", content: 'export default { plugins: { tailwindcss: {}, autoprefixer: {} } };' },
     { name: "src/tailwind.css", content: '@tailwind base;\n@tailwind components;\n@tailwind utilities;\n' },
   ];
   if (tech === "react-tailwind") {
