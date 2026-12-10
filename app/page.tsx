@@ -19,13 +19,21 @@ export default function Home() {
           <div className="art-glow"/>
           <div className="paper-card">
             <div className="paper-head"><span>مخطط المشروع</span><b>SitePlan</b></div>
-            <div className="sketch">
-              <div className="sketch-room room-a"><span>المدخل</span><i/></div>
-              <div className="sketch-room room-b"><span>مساحة العمل</span><i/></div>
-              <div className="sketch-room room-c"><span>المستودع</span><i/></div>
-              <div className="sketch-line"/>
+            <div className="sketch" style={{display:"grid",gridTemplateColumns:"1fr 1fr",gap:10,padding:12,background:"#f2f7f5",height:235}}>
+              <div style={{border:"1.5px solid #78a99f",borderRadius:7,background:"#fff",padding:8,display:"flex",flexDirection:"column",gap:6}}>
+                <b style={{fontSize:10,color:"#26766d"}}>الرئيسية</b><div style={{height:42,borderRadius:4,background:"#dceee8",display:"grid",placeItems:"center",fontSize:9,color:"#54877b"}}>واجهة المتجر</div><div style={{height:5,width:"75%",background:"#dce8e4",borderRadius:5}}/><div style={{display:"flex",gap:5}}><i style={{height:25,flex:1,background:"#e8f1ee",borderRadius:3}}/><i style={{height:25,flex:1,background:"#e8f1ee",borderRadius:3}}/></div>
+              </div>
+              <div style={{border:"1.5px solid #78a99f",borderRadius:7,background:"#fff",padding:8,display:"flex",flexDirection:"column",gap:6}}>
+                <b style={{fontSize:10,color:"#26766d"}}>المنتجات</b><div style={{display:"grid",gridTemplateColumns:"1fr 1fr",gap:5}}>{[1,2,3,4].map(n=><i key={n} style={{height:36,background:"#e4efeb",borderRadius:4}}/>)}</div><div style={{height:5,width:"65%",background:"#dce8e4",borderRadius:5}}/>
+              </div>
+              <div style={{border:"1.5px solid #78a99f",borderRadius:7,background:"#fff",padding:8,display:"flex",flexDirection:"column",gap:6}}>
+                <b style={{fontSize:10,color:"#26766d"}}>العروض</b><div style={{height:35,borderRadius:4,background:"#f4e9d6"}}/><div style={{height:5,width:"80%",background:"#dce8e4",borderRadius:5}}/>
+              </div>
+              <div style={{border:"1.5px solid #78a99f",borderRadius:7,background:"#fff",padding:8,display:"flex",flexDirection:"column",gap:6}}>
+                <b style={{fontSize:10,color:"#26766d"}}>تواصل معنا</b><div style={{height:25,borderRadius:4,background:"#e4efeb"}}/><div style={{height:18,borderRadius:4,background:"#dceee8"}}/>
+              </div>
             </div>
-            <div className="paper-foot"><span/> رسم توضيحي لمساحة الموقع</div>
+            <div className="paper-foot"><span/> تصور لصفحات متجر إلكتروني</div>
           </div>
           <div className="floating-note">✎ ارسم بحرية</div>
         </div>
