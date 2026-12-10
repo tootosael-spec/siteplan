@@ -1,0 +1,2 @@
+import Link from "next/link";
+export default function Home() { return <main style={{maxWidth:900,margin:"auto",padding:24,minHeight:"100vh",display:"grid",placeItems:"center"}}><section className="panel" style={{width:"100%",textAlign:"center",padding:40}}><div style={{fontSize:42,fontWeight:900}}>SitePlan</div><h1 style={{fontSize:25}}>مخطط موقع</h1><p style={{color:"#aeb6c2",lineHeight:2}}>ارسم هيكل موقعك وصفحاته وميزات كل صفحة بسهولة عبر اللمس.</p><Link className="btn" href="/dashboard">دخول الإدارة</Link></section></main>; }
