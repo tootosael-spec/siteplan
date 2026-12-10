@@ -1,1 +1,1 @@
-import "./globals.css";export const metadata={title:"SitePlan - مخطط موقع",manifest:"/manifest.json"};export default function Root({children}:{children:React.ReactNode}){return <html lang="ar" dir="rtl"><body>{children}</body></html>}
+import "./globals.css";import ServiceWorker from "./service-worker";export const metadata={title:"SitePlan - مخطط موقع",manifest:"/manifest.json"};export default function Root({children}:{children:React.ReactNode}){return <html lang="ar" dir="rtl"><body>{children}<ServiceWorker/></body></html>}
