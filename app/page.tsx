@@ -70,14 +70,23 @@ function jsxForBlocks(pageBlocks: Block[], pageLinks: string[] = []) {
   return jsx;
 }
 function makeFiles(blocks: Block[], tech: Tech, projectName: string, projectPages: StudioPage[] = []): ExportFile[] {
+  const allPages = projectPages.length ? projectPages : [{ id: "home", name: "الرئيسية", blocks }];
+  const pagePaths = allPages.map((_, index) => index === 0 ? "/" : "/page-" + (index + 1));
+  const pageLinks = pagePaths;
   const visible = blocks.filter(b => !b.hidden);
-  const html = visible.map(b => blockHtml(b)).join("\n");
+  const html = visible.map(b => blockHtml(b, pageLinks)).join("\n");
   const safeName = projectName.trim().toLowerCase().replace(/[^a-z0-9-]+/g, "-") || "template-project";
-  const readme = (kind: string) => `# ${projectName}\n\nمشروع ${kind} مولّد بواسطة Template Studio.\n\nشغّل npm install ثم npm run dev.\n`;
+  const readme = (kind: string) => "# " + projectName + "\n\nمشروع " + kind + " مولّد بواسطة Template Studio.\n\nشغّل npm install ثم npm run dev.\n";
   if (tech === "html") {
-    const allPages = projectPages.length ? projectPages : [{ id: "home", name: "الرئيسية", blocks }];
     const slug = (name: string, index: number) => index === 0 ? "index" : (name.trim().toLowerCase().replace(/[^a-z0-9\u0600-\u06ff-]+/g, "-").replace(/^-+|-+$/g, "") || "page-" + (index + 1));
-    const slugs = allPages.map((page, index) => slug(page.name, index));
+    const used = new Set<string>();
+    const slugs = allPages.map((page, index) => {
+      const base = slug(page.name, index);
+      let candidate = base, suffix = 2;
+      while (used.has(candidate)) candidate = base + "-" + suffix++;
+      used.add(candidate);
+      return candidate;
+    });
     const pageFiles = allPages.map((page, index) => {
       const nested = index > 0;
       const links = slugs.map((item, linkIndex) => nested ? (linkIndex === 0 ? "../index.html" : item + ".html") : (linkIndex === 0 ? "index.html" : "pages/" + item + ".html"));
@@ -89,37 +98,53 @@ function makeFiles(blocks: Block[], tech: Tech, projectName: string, projectPage
     });
     return [...pageFiles, { name: "styles.css", content: css }, { name: "app.js", content: 'document.documentElement.classList.add("template-studio-ready");\n// أضف تفاعلات مشروعك هنا.\n' }, { name: "README.md", content: readme("HTML متعدد الصفحات") + "\nعدد الصفحات: " + allPages.length + "\nالصفحة الرئيسية: index.html\n" }];
   }
-  if (tech === "vue") return [
-    { name: "src/App.vue", content: `<template><main class="page"><div v-html="content"></div></main></template>\n<script setup>\nconst content = ${JSON.stringify(html)};\n</script>\n<style>${css}</style>\n` },
-    { name: "src/main.js", content: 'import { createApp } from "vue"; import App from "./App.vue"; createApp(App).mount("#app");' },
-    { name: "index.html", content: '<!doctype html><html lang="ar" dir="rtl"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Template Studio</title></head><body><div id="app"></div><script type="module" src="/src/main.js"></script></body></html>' },
-    { name: "vite.config.js", content: 'import { defineConfig } from "vite"; import vue from "@vitejs/plugin-vue"; export default defineConfig({ plugins: [vue()] });' },
-    { name: "package.json", content: JSON.stringify({ name: safeName, version: "1.0.0", scripts: { dev: "vite", build: "vite build" }, dependencies: { vue: "^3.5.0" }, devDependencies: { vite: "^6.0.0", "@vitejs/plugin-vue": "^5.2.0" } }, null, 2) },
-    { name: "README.md", content: readme("Vue 3") },
-  ];
-  const component = `export default function App() { return <main className="page">\n      ${jsxForBlocks(visible)}\n    </main>; }\n`;
+  if (tech === "vue") {
+    const pageContents = allPages.map((page, index) => ({
+      path: pagePaths[index],
+      html: page.blocks.filter(b => !b.hidden).map(b => blockHtml(b, pageLinks)).join("\n")
+    }));
+    const content = "const pages = " + JSON.stringify(pageContents) + ";\nconst currentPath = window.location.pathname.replace(/\\\\/$/, '') || '/';\nconst content = (pages.find(page => page.path === currentPath) || pages[0]).html;";
+    return [
+      { name: "src/App.vue", content: '<template><main class="page"><div v-html="content"></div></main></template>\n<script setup>\n' + content + '\n</script>\n<style>' + css + '</style>\n' },
+      { name: "src/main.js", content: 'import { createApp } from "vue"; import App from "./App.vue"; createApp(App).mount("#app");' },
+      { name: "index.html", content: '<!doctype html><html lang="ar" dir="rtl"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>' + esc(projectName) + '</title></head><body><div id="app"></div><script type="module" src="/src/main.js"></script></body></html>' },
+      { name: "vite.config.js", content: 'import { defineConfig } from "vite"; import vue from "@vitejs/plugin-vue"; export default defineConfig({ plugins: [vue()] });' },
+      { name: "package.json", content: JSON.stringify({ name: safeName, version: "1.0.0", scripts: { dev: "vite", build: "vite build" }, dependencies: { vue: "^3.5.0" }, devDependencies: { vite: "^6.0.0", "@vitejs/plugin-vue": "^5.2.0" } }, null, 2) },
+      { name: "README.md", content: readme("Vue 3 متعدد الصفحات") + "\nعدد الصفحات: " + allPages.length + "\n" },
+    ];
+  }
+  const component = "export default function App() { return <main className=\"page\">\\n      " + jsxForBlocks(visible, pageLinks) + "\\n    </main>; }\\n";
+  const reactPageMap = allPages.map((page, index) => ({
+    path: pagePaths[index],
+    jsx: jsxForBlocks(page.blocks, pageLinks)
+  }));
+  const reactComponent = 'import "./styles.css";\nconst pageMap = ' + JSON.stringify(reactPageMap) + ';\n' +
+    'export default function App() { const path = window.location.pathname.replace(/\\/$/, "") || "/"; const page = pageMap.find((item) => item.path === path) || pageMap[0]; return <main className="page" dangerouslySetInnerHTML={{ __html: page.jsx }} />; }\n';
   const reactFiles: ExportFile[] = [
-    { name: "src/App.tsx", content: 'import "./styles.css";\n' + component },
+    { name: "src/App.tsx", content: reactComponent },
     { name: "src/main.tsx", content: 'import React from "react"; import { createRoot } from "react-dom/client"; import App from "./App"; createRoot(document.getElementById("root")!).render(<React.StrictMode><App /></React.StrictMode>);' },
     { name: "src/styles.css", content: css },
     { name: "index.html", content: '<!doctype html><html lang="ar" dir="rtl"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>' + esc(projectName) + '</title></head><body><div id="root"></div><script type="module" src="/src/main.tsx"></script></body></html>' },
     { name: "vite.config.ts", content: 'import { defineConfig } from "vite"; import react from "@vitejs/plugin-react"; export default defineConfig({ plugins: [react()] });' },
     { name: "tsconfig.json", content: JSON.stringify({ compilerOptions: { target: "ES2020", useDefineForClassFields: true, lib: ["ES2020", "DOM", "DOM.Iterable"], allowJs: false, skipLibCheck: true, esModuleInterop: true, allowSyntheticDefaultImports: true, strict: true, forceConsistentCasingInFileNames: true, module: "ESNext", moduleResolution: "Bundler", resolveJsonModule: true, isolatedModules: true, noEmit: true, jsx: "react-jsx" }, include: ["src"] }, null, 2) },
     { name: "package.json", content: JSON.stringify({ name: safeName, version: "1.0.0", type: "module", scripts: { dev: "vite", build: "tsc --noEmit && vite build" }, dependencies: { react: "^18.3.1", "react-dom": "^18.3.1" }, devDependencies: { vite: "^6.0.0", typescript: "^5.7.2", "@vitejs/plugin-react": "^4.3.4", "@types/react": "^18.3.12", "@types/react-dom": "^18.3.1" } }, null, 2) },
-    { name: "README.md", content: readme("React وTypeScript") },
+    { name: "README.md", content: readme("React وTypeScript متعدد الصفحات") + "\nعدد الصفحات: " + allPages.length + "\nالمسارات: " + pagePaths.join(", ") + "\n" },
   ];
   const nextFiles: ExportFile[] = [
-    { name: "app/page.tsx", content: '"use client";\n\n' + component },
+    ...allPages.map((page, index) => ({
+      name: index === 0 ? "app/page.tsx" : "app/page-" + (index + 1) + "/page.tsx",
+      content: '"use client";\nexport default function Page() { return <main className="page">\n' + jsxForBlocks(page.blocks, pageLinks) + '\n</main>; }\n'
+    })),
     { name: "app/globals.css", content: css },
     { name: "app/layout.tsx", content: 'import "./globals.css";\nexport const metadata = { title: ' + JSON.stringify(projectName) + ' };\nexport default function RootLayout({children}:{children:React.ReactNode}) { return <html lang="ar" dir="rtl"><body>{children}</body></html>; }' },
     { name: "tsconfig.json", content: JSON.stringify({ compilerOptions: { target: "ES2017", lib: ["dom", "dom.iterable", "esnext"], allowJs: true, skipLibCheck: true, strict: true, noEmit: true, esModuleInterop: true, module: "esnext", moduleResolution: "bundler", resolveJsonModule: true, isolatedModules: true, jsx: "preserve", incremental: true, plugins: [{ name: "next" }] }, include: ["next-env.d.ts", ".next/types/**/*.ts", "**/*.ts", "**/*.tsx"], exclude: ["node_modules"] }, null, 2) },
     { name: "next-env.d.ts", content: '/// <reference types="next" />\n/// <reference types="next/image-types/global" />\n' },
     { name: "package.json", content: JSON.stringify({ name: safeName, version: "1.0.0", scripts: { dev: "next dev", build: "next build", start: "next start" }, dependencies: { next: "14.2.25", react: "^18.3.1", "react-dom": "^18.3.1" }, devDependencies: { typescript: "^5.7.2", "@types/node": "^20.17.10", "@types/react": "^18.3.12", "@types/react-dom": "^18.3.1" } }, null, 2) },
-    { name: "README.md", content: readme("Next.js وTypeScript") },
+    { name: "README.md", content: readme("Next.js وTypeScript متعدد الصفحات") + "\nعدد الصفحات: " + allPages.length + "\nالمسارات: " + pagePaths.join(", ") + "\n" },
   ];
   const tailwindFiles: ExportFile[] = [
     { name: "tailwind.config.ts", content: 'import type { Config } from "tailwindcss"; export default { content: ["./index.html", "./src/**/*.{js,ts,jsx,tsx}"], theme: { extend: {} }, plugins: [] } satisfies Config;' },
-    { name: "postcss.config.js", content: 'export default { plugins: { tailwindcss: {}, autoprefixer: {} } };' },
+    { name: "postcss.config.js", content: '@tailwind base;\n@tailwind components;\n@tailwind utilities;\n' },
     { name: "src/tailwind.css", content: '@tailwind base;\n@tailwind components;\n@tailwind utilities;\n' },
   ];
   if (tech === "react-tailwind") {
@@ -128,7 +153,7 @@ function makeFiles(blocks: Block[], tech: Tech, projectName: string, projectPage
   }
   if (tech === "next-tailwind") {
     const files = nextFiles.filter(x => x.name !== "package.json").map(x => x.name === "app/globals.css" ? { ...x, content: '@tailwind base;\n@tailwind components;\n@tailwind utilities;\n' + x.content } : x);
-    return [...files, { name: "tailwind.config.ts", content: 'import type { Config } from "tailwindcss"; export default { content: ["./app/**/*.{js,ts,jsx,tsx}", "./pages/**/*.{js,ts,jsx,tsx}"], theme: { extend: {} }, plugins: [] } satisfies Config;' }, { name: "postcss.config.js", content: 'module.exports = { plugins: { tailwindcss: {}, autoprefixer: {} } };' }, { name: "package.json", content: JSON.stringify({ name: safeName, version: "1.0.0", scripts: { dev: "next dev", build: "next build", start: "next start" }, dependencies: { next: "14.2.25", react: "^18.3.1", "react-dom": "^18.3.1" }, devDependencies: { typescript: "^5.7.2", "@types/node": "^20.17.10", "@types/react": "^18.3.12", "@types/react-dom": "^18.3.1", tailwindcss: "^3.4.17", postcss: "^8.4.49", autoprefixer: "^10.4.20" } }, null, 2) }, { name: "README.md", content: readme("Next.js وTailwind") }];
+    return [...files, { name: "tailwind.config.ts", content: 'import type { Config } from "tailwindcss"; export default { content: ["./app/**/*.{js,ts,jsx,tsx}", "./pages/**/*.{js,ts,jsx,tsx}"], theme: { extend: {} }, plugins: [] } satisfies Config;' }, { name: "postcss.config.js", content: 'module.exports = { plugins: { tailwindcss: {}, autoprefixer: {} } };' }, { name: "package.json", content: JSON.stringify({ name: safeName, version: "1.0.0", scripts: { dev: "next dev", build: "next build", start: "next start" }, dependencies: { next: "14.2.25", react: "^18.3.1", "react-dom": "^18.3.1" }, devDependencies: { typescript: "^5.7.2", "@types/node": "^20.17.10", "@types/react": "^18.3.12", "@types/react-dom": "^18.3.1", tailwindcss: "^3.4.17", postcss: "^8.4.49", autoprefixer: "^10.4.20" } }, null, 2) }, { name: "README.md", content: readme("Next.js وTailwind متعدد الصفحات") }];
   }
   return tech === "next" ? nextFiles : reactFiles;
 }
