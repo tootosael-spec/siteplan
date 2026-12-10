@@ -22,6 +22,16 @@ export async function PATCH(q:NextRequest,{params}:{params:{id:string}}){
     const b=await q.json();
     const update:Record<string,unknown>={};
     if(b.sitemap_data && typeof b.sitemap_data==="object") update.sitemap_data=b.sitemap_data;
+    if(typeof b.customer_phone==="string"){
+      const phone=b.customer_phone.replace(/[^0-9]/g,"");
+      if(!/^05[0-9]{8}$/.test(phone)) return NextResponse.json({error:"رقم الجوال غير صحيح"},{status:400});
+      const ref=adminDb().collection("site_plans").doc(params.id);
+      const current=await ref.get();
+      if(!current.exists) return NextResponse.json({error:"المخطط غير موجود"},{status:404});
+      const existing=current.data()?.customer_phone;
+      if(existing && existing!==phone) return NextResponse.json({error:"هذا المشروع مرتبط برقم جوال آخر"},{status:403});
+      update.customer_phone=phone;
+    }
     if(typeof b.reviewed==="boolean"){
       if(!await isAdmin()) return NextResponse.json({error:"غير مصرح"},{status:401});
       update.reviewed=b.reviewed;
