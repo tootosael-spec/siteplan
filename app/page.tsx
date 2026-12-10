@@ -79,7 +79,7 @@ function makeFiles(blocks: Block[], tech: Tech, projectName: string): ExportFile
     if (b.type === "image") return `<figure ${common}>${b.imageUrl ? `<img src=${JSON.stringify(b.imageUrl)} alt=${JSON.stringify(d)} />` : "<div className='image-placeholder'>مساحة الصورة</div>"}<figcaption>${d}</figcaption></figure>`;
     if (b.type === "button") return `<section ${common}><a href=${JSON.stringify(b.href)}>${d || t}</a></section>`;
     if (b.type === "spacer") return "<div className='spacer' />";
-    if (b.type === "products") return `<section ${common}><h2>${t}</h2><p>${d}</p><div className="product-grid">{[1,2,3].map(n => <article className="product-card" key={n}><div className="product-image" /><strong>{`منتج ${n}`}</strong><span>99 ر.س</span></article>)}</div></section>`;
+    if (b.type === "products") return `<section ${common}><h2>${t}</h2><p>${d}</p><div className="product-grid">{[1,2,3].map(n => <article className="product-card" key={n}><div className="product-image" /><strong>{"منتج " + n}</strong><span>99 ر.س</span></article>)}</div></section>`;
     if (b.type === "features") return `<section ${common}><h2>${t}</h2><div className="feature-list">${d.split("·").map((x,i) => `<span key={${i}}>${x.trim()}</span>`)}</div></section>`;
     if (b.type === "footer") return `<footer ${common}><strong>${t}</strong><p>${d}</p></footer>`;
     return `<section ${common}><h2>${t}</h2><p>${d}</p></section>`;
