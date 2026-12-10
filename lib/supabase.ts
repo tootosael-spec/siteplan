@@ -1,1 +1,1 @@
-import {createClient} from "@supabase/supabase-js";export function db(){const u=process.env.NEXT_PUBLIC_SUPABASE_URL,k=process.env.SUPABASE_SERVICE_ROLE_KEY;if(!u||!k)throw new Error("أضف إعدادات Supabase في Vercel");return createClient(u,k,{auth:{persistSession:false}});}
+// Legacy Supabase adapter retained temporarily; SitePlan API now uses Firebase Admin.
