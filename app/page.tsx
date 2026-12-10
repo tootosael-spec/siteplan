@@ -112,7 +112,10 @@ async function downloadZip(files: ExportFile[]) {
   }
   const centralSize = central.reduce((n, x) => n + x.length, 0), end = new Uint8Array(22), ev = new DataView(end.buffer);
   ev.setUint32(0, 0x06054b50, true); ev.setUint16(8, files.length, true); ev.setUint16(10, files.length, true); ev.setUint32(12, centralSize, true); ev.setUint32(16, offset, true);
-  const parts = [...local, ...central, end];\n  const archive = new Uint8Array(parts.reduce((total, part) => total + part.length, 0));\n  let cursor = 0; parts.forEach(part => { archive.set(part, cursor); cursor += part.length; });\n  const blob = new Blob([archive.buffer as ArrayBuffer], { type: "application/zip" });
+  const parts = [...local, ...central, end];
+  const archive = new Uint8Array(parts.reduce((total, part) => total + part.length, 0));
+  let cursor = 0; parts.forEach(part => { archive.set(part, cursor); cursor += part.length; });
+  const blob = new Blob([archive.buffer as ArrayBuffer], { type: "application/zip" });
   const url = URL.createObjectURL(blob), a = document.createElement("a"); a.href = url; a.download = "template-studio-project.zip"; a.click(); URL.revokeObjectURL(url);
 }
 
