@@ -1,0 +1,11 @@
+{
+  "name": "SitePlan - مخطط موقع",
+  "short_name": "SitePlan",
+  "description": "مخطط صفحات المواقع",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#090b0f",
+  "theme_color": "#090b0f",
+  "lang": "ar",
+  "dir": "rtl"
+}
