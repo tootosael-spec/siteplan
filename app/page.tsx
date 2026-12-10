@@ -11,6 +11,7 @@ type Block = {
   padding: number; radius: number; shadow: boolean; opacity: number; hidden: boolean; href: string; imageUrl: string;
 };
 type SavedComponent = { id: string; name: string; block: Block };
+type StudioPage = { id: string; name: string; blocks: Block[] };
 type ExportFile = { name: string; content: string };
 
 const STORAGE_KEY = "template-studio-v3";
@@ -164,6 +165,8 @@ async function downloadZip(files: ExportFile[]) {
 
 export default function Home() {
   const [blocks, setBlocks] = useState<Block[]>([]);
+  const [pages, setPages] = useState<StudioPage[]>([{ id: "home", name: "الرئيسية", blocks: [] }]);
+  const [activePageId, setActivePageId] = useState("home");
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [dragging, setDragging] = useState<string | null>(null);
   const [device, setDevice] = useState<Device>("desktop");
@@ -190,7 +193,7 @@ export default function Home() {
       const raw = localStorage.getItem(STORAGE_KEY);
       if (raw) {
         const data = JSON.parse(raw);
-        if (Array.isArray(data.blocks)) setBlocks(data.blocks);
+        if (Array.isArray(data.pages) && data.pages.length) { setPages(data.pages); const active = data.pages.find((p: StudioPage) => p.id === data.activePageId) || data.pages[0]; setActivePageId(active.id); setBlocks(Array.isArray(active.blocks) ? active.blocks : []); } else if (Array.isArray(data.blocks)) { setBlocks(data.blocks); setPages([{ id: "home", name: "الرئيسية", blocks: data.blocks }]); }
         if (typeof data.projectName === "string") setProjectName(data.projectName);
         if (Array.isArray(data.savedComponents)) setSavedComponents(data.savedComponents);
       }
@@ -201,12 +204,27 @@ export default function Home() {
     if (!ready) return;
     setSaveState("جارٍ الحفظ…");
     const timer = window.setTimeout(() => {
-      try { localStorage.setItem(STORAGE_KEY, JSON.stringify({ blocks, projectName, savedComponents })); setSaveState("تم الحفظ تلقائياً ✓"); }
+      try { localStorage.setItem(STORAGE_KEY, JSON.stringify({ blocks, pages, activePageId, projectName, savedComponents })); setSaveState("تم الحفظ تلقائياً ✓"); }
       catch { setSaveState("تعذر الحفظ في هذا المتصفح"); }
     }, 450);
     return () => window.clearTimeout(timer);
-  }, [blocks, projectName, savedComponents, ready]);
+  }, [blocks, pages, activePageId, projectName, savedComponents, ready]);
 
+  function addPage() {
+    const page = { id: `page-${Date.now()}`, name: `صفحة جديدة ${pages.length + 1}`, blocks: [] as Block[] };
+    setPages(old => [...old, page]); setActivePageId(page.id); setBlocks([]); setSelectedId(null); setPast([]); setFuture([]);
+  }
+  function switchPage(id: string) {
+    if (id === activePageId) return;
+    const page = pages.find(x => x.id === id); if (!page) return;
+    setActivePageId(id); setBlocks(page.blocks); setSelectedId(null); setPast([]); setFuture([]);
+  }
+  function renamePage(name: string) { setPages(old => old.map(page => page.id === activePageId ? { ...page, name } : page)); }
+  function deletePage() {
+    if (pages.length <= 1 || !window.confirm("هل تريد حذف الصفحة الحالية؟")) return;
+    const next = pages.filter(page => page.id !== activePageId);
+    setPages(next); setActivePageId(next[0].id); setBlocks(next[0].blocks); setSelectedId(null); setPast([]); setFuture([]);
+  }
   function changeBlocks(next: Block[]) {
     setPast(old => [...old.slice(-39), blocks]);
     setFuture([]);
@@ -289,9 +307,14 @@ export default function Home() {
         </aside>
 
         <section className="order-1 min-w-0 space-y-4 xl:order-2">
+          <div className="rounded-2xl border border-slate-200 bg-white p-3">
+            <div className="mb-3 flex items-center justify-between gap-2"><div><h2 className="text-sm font-black">صفحات المشروع</h2><p className="text-[10px] text-slate-500">كل صفحة لها تصميم وعناصر مستقلة</p></div><button onClick={addPage} className="rounded-lg bg-blue-700 px-3 py-2 text-xs font-bold text-white">＋ صفحة جديدة</button></div>
+            <div className="flex flex-wrap gap-2">{pages.map(page => <button key={page.id} onClick={() => switchPage(page.id)} className={`rounded-lg border px-3 py-2 text-xs ${page.id === activePageId ? "border-blue-600 bg-blue-50 font-black text-blue-700" : "border-slate-200 bg-white"}`}>{page.name} <span className="text-[10px] text-slate-400">({page.blocks.length})</span></button>)}</div>
+            <div className="mt-3 flex flex-wrap items-center gap-2"><label className="text-[11px] font-bold">اسم الصفحة الحالية</label><input value={pages.find(page => page.id === activePageId)?.name || ""} onChange={e => renamePage(e.target.value)} className="min-w-0 flex-1 rounded-lg border px-3 py-2 text-xs"/><button disabled={pages.length <= 1} onClick={deletePage} className="rounded-lg border border-red-200 px-3 py-2 text-xs text-red-600 disabled:opacity-30">حذف الصفحة</button></div>
+          </div>
           <div className="rounded-2xl border border-slate-200 bg-white p-3 md:p-4">
             <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-              <div><input aria-label="اسم المشروع" value={projectName} onChange={e => setProjectName(e.target.value)} className="w-52 rounded-lg border border-slate-200 px-3 py-2 text-sm font-black" /><p className="mt-1 text-[10px] text-slate-500">مساحة العمل · {blocks.length} عنصر</p></div>
+              <div><input aria-label="اسم المشروع" value={projectName} onChange={e => setProjectName(e.target.value)} className="w-52 rounded-lg border border-slate-200 px-3 py-2 text-sm font-black" /><p className="mt-1 text-[10px] text-slate-500">صفحة {pages.findIndex(page => page.id === activePageId) + 1} · {blocks.length} عنصر</p></div>
               <div className="flex flex-wrap items-center gap-1 rounded-xl bg-slate-100 p-1">
                 {(["mobile","tablet","desktop"] as Device[]).map(d => <button key={d} onClick={() => setDevice(d)} className={`rounded-lg px-3 py-2 text-[11px] ${device === d ? "bg-white font-black shadow-sm" : "text-slate-500"}`}>{d === "mobile" ? "جوال" : d === "tablet" ? "تابلت" : "كمبيوتر"}</button>)}
               </div>
@@ -321,7 +344,7 @@ export default function Home() {
             <div className="mb-3 flex flex-wrap items-center justify-between gap-2"><h2 className="text-sm font-black">توليد المشروع</h2><select value={tech} onChange={e => { setTech(e.target.value as Tech); setCodeFile(0); }} className="rounded-lg border px-3 py-2 text-xs"><option value="next">Next.js + TypeScript</option><option value="next-tailwind">Next.js + Tailwind</option><option value="react">React + TypeScript</option><option value="react-tailwind">React + Tailwind</option><option value="html">HTML + CSS + JavaScript</option><option value="vue">Vue 3</option></select></div>
             <div className="flex flex-wrap gap-2"><button onClick={() => downloadText(currentFile.name.split("/").pop() || "file.txt", currentFile.content)} className="rounded-lg border px-3 py-2 text-xs">تنزيل الملف المحدد</button><button onClick={() => downloadZip(files)} className="rounded-lg bg-slate-900 px-4 py-2 text-xs font-bold text-white">تنزيل المشروع ZIP ({files.length} ملفات)</button><button onClick={copyCode} className="rounded-lg border px-3 py-2 text-xs">{copied ? "تم النسخ ✓" : "نسخ الملف"}</button></div>
             {showCode && <div className="mt-3 overflow-hidden rounded-xl bg-[#101827] text-white"><div className="flex flex-wrap gap-1 border-b border-white/10 p-2">{files.map((f,i) => <button key={f.name} onClick={() => setCodeFile(i)} className={`rounded-lg px-2 py-1 text-[10px] ${codeFile === i ? "bg-white text-slate-900" : "bg-white/10"}`}>{f.name}</button>)}</div><pre dir="ltr" className="max-h-[360px] overflow-auto whitespace-pre-wrap break-words p-3 text-left text-[10px] leading-5 text-emerald-200">{currentFile.content}</pre></div>}
-            <p className="mt-2 text-[10px] text-slate-500">يُنشأ مجلد المشروع حسب التقنية المختارة، مع ملفاته الأساسية. الصور الخارجية تبقى روابط كما أدخلتها.</p>
+            <p className="mt-2 text-[10px] text-slate-500">يُنشأ مجلد الصفحة النشطة حسب التقنية المختارة. التصدير الحالي للصفحة المحددة فقط؛ سيأتي تجميع كل الصفحات في مشروع واحد في تحديث التصدير التالي.</p>
           </div>
         </section>
 
