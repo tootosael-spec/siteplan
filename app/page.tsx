@@ -56,15 +56,15 @@ function makeFiles(blocks: Block[], tech: Tech, projectName: string): ExportFile
   const visible = blocks.filter(b => !b.hidden);
   const html = visible.map(blockHtml).join("\n");
   const safeName = projectName.trim().toLowerCase().replace(/[^a-z0-9-]+/g, "-") || "template-project";
-  const readme = (kind: string) => \`# \${projectName}\n\nمشروع \${kind} مولّد بواسطة Template Studio.\n\nشغّل \` + "\`npm install\`" + \` ثم \` + "\`npm run dev\`" + \`.\n\`;
+  const readme = (kind: string) => `# ${projectName}\n\nمشروع ${kind} مولّد بواسطة Template Studio.\n\nشغّل npm install ثم npm run dev.\n`;
   if (tech === "html") return [
-    { name: "index.html", content: \`<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>\${esc(projectName)}</title><link rel="stylesheet" href="styles.css"></head><body><main class="page">\${html}</main><script src="app.js" defer></script></body></html>\` },
+    { name: "index.html", content: `<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${esc(projectName)}</title><link rel="stylesheet" href="styles.css"></head><body><main class="page">${html}</main><script src="app.js" defer></script></body></html>` },
     { name: "styles.css", content: css },
     { name: "app.js", content: 'document.documentElement.classList.add("template-studio-ready");\\n// أضف تفاعلات مشروعك هنا.\\n' },
     { name: "README.md", content: readme("HTML وCSS وJavaScript") },
   ];
   if (tech === "vue") return [
-    { name: "src/App.vue", content: \`<template><main class="page"><div v-html="content"></div></main></template>\n<script setup>\nconst content = \${JSON.stringify(html)};\n</script>\n<style>\${css}</style>\n\` },
+    { name: "src/App.vue", content: `<template><main class="page"><div v-html="content"></div></main></template>\n<script setup>\nconst content = ${JSON.stringify(html)};\n</script>\n<style>${css}</style>\n` },
     { name: "src/main.js", content: 'import { createApp } from "vue"; import App from "./App.vue"; createApp(App).mount("#app");' },
     { name: "index.html", content: '<!doctype html><html lang="ar" dir="rtl"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Template Studio</title></head><body><div id="app"></div><script type="module" src="/src/main.js"></script></body></html>' },
     { name: "vite.config.js", content: 'import { defineConfig } from "vite"; import vue from "@vitejs/plugin-vue"; export default defineConfig({ plugins: [vue()] });' },
@@ -72,19 +72,19 @@ function makeFiles(blocks: Block[], tech: Tech, projectName: string): ExportFile
     { name: "README.md", content: readme("Vue 3") },
   ];
   const jsx = visible.map(b => {
-    const common = \`style={{color:\${JSON.stringify(b.textColor)},backgroundColor:\${JSON.stringify(b.backgroundColor)},fontSize:\${b.fontSize},fontFamily:\${JSON.stringify(b.fontFamily)},textAlign:\${JSON.stringify(b.align)},padding:\${b.padding},borderRadius:\${b.radius},opacity:\${b.opacity / 100},boxShadow:\${b.shadow ? '"0 8px 24px #17203318"' : '"none"'}}}\`;
+    const common = `style={{color:${JSON.stringify(b.textColor)},backgroundColor:${JSON.stringify(b.backgroundColor)},fontSize:${b.fontSize},fontFamily:${JSON.stringify(b.fontFamily)},textAlign:${JSON.stringify(b.align)},padding:${b.padding},borderRadius:${b.radius},opacity:${b.opacity / 100},boxShadow:${b.shadow ? '"0 8px 24px #17203318"' : '"none"'}}}`;
     const t = esc(b.title), d = esc(b.text);
-    if (b.type === "header") return \`<header \${common}><strong>\${t}</strong><nav>\${d.split("·").map(x => \`<a href="#">\${x.trim()}</a>\`).join(" ")}</nav></header>\`;
-    if (b.type === "hero") return \`<section \${common}><h1>\${t}</h1><p>\${d}</p><a href=\${JSON.stringify(b.href)}>تسوق الآن</a></section>\`;
-    if (b.type === "image") return \`<figure \${common}>\${b.imageUrl ? \`<img src=\${JSON.stringify(b.imageUrl)} alt=\${JSON.stringify(d)} />\` : "<div className='image-placeholder'>مساحة الصورة</div>"}<figcaption>\${d}</figcaption></figure>\`;
-    if (b.type === "button") return \`<section \${common}><a href=\${JSON.stringify(b.href)}>\${d || t}</a></section>\`;
+    if (b.type === "header") return `<header ${common}><strong>${t}</strong><nav>${d.split("·").map(x => `<a href="#">${x.trim()}</a>`).join(" ")}</nav></header>`;
+    if (b.type === "hero") return `<section ${common}><h1>${t}</h1><p>${d}</p><a href=${JSON.stringify(b.href)}>تسوق الآن</a></section>`;
+    if (b.type === "image") return `<figure ${common}>${b.imageUrl ? `<img src=${JSON.stringify(b.imageUrl)} alt=${JSON.stringify(d)} />` : "<div className='image-placeholder'>مساحة الصورة</div>"}<figcaption>${d}</figcaption></figure>`;
+    if (b.type === "button") return `<section ${common}><a href=${JSON.stringify(b.href)}>${d || t}</a></section>`;
     if (b.type === "spacer") return "<div className='spacer' />";
-    if (b.type === "products") return \`<section \${common}><h2>\${t}</h2><p>\${d}</p><div className="product-grid">{[1,2,3].map(n => <article className="product-card" key={n}><div className="product-image" /><strong>{\`منتج \${n}\`}</strong><span>99 ر.س</span></article>)}</div></section>\`;
-    if (b.type === "features") return \`<section \${common}><h2>\${t}</h2><div className="feature-list">\${d.split("·").map((x,i) => \`<span key={\${i}}>\${x.trim()}</span>\`)}</div></section>\`;
-    if (b.type === "footer") return \`<footer \${common}><strong>\${t}</strong><p>\${d}</p></footer>\`;
-    return \`<section \${common}><h2>\${t}</h2><p>\${d}</p></section>\`;
+    if (b.type === "products") return `<section ${common}><h2>${t}</h2><p>${d}</p><div className="product-grid">{[1,2,3].map(n => <article className="product-card" key={n}><div className="product-image" /><strong>{`منتج ${n}`}</strong><span>99 ر.س</span></article>)}</div></section>`;
+    if (b.type === "features") return `<section ${common}><h2>${t}</h2><div className="feature-list">${d.split("·").map((x,i) => `<span key={${i}}>${x.trim()}</span>`)}</div></section>`;
+    if (b.type === "footer") return `<footer ${common}><strong>${t}</strong><p>${d}</p></footer>`;
+    return `<section ${common}><h2>${t}</h2><p>${d}</p></section>`;
   }).join("\n      ");
-  const component = \`export default function App() { return <main className="page">\n      \${jsx}\n    </main>; }\n\`;
+  const component = `export default function App() { return <main className="page">\n      ${jsx}\n    </main>; }\n`;
   const reactFiles: ExportFile[] = [
     { name: "src/App.tsx", content: 'import "./styles.css";\\n' + component },
     { name: "src/main.tsx", content: 'import React from "react"; import { createRoot } from "react-dom/client"; import App from "./App"; createRoot(document.getElementById("root")!).render(<React.StrictMode><App /></React.StrictMode>);' },
