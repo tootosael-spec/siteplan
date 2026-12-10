@@ -73,8 +73,6 @@ function makeFiles(blocks: Block[], tech: Tech, projectName: string, projectPage
   const allPages = projectPages.length ? projectPages : [{ id: "home", name: "الرئيسية", blocks }];
   const pagePaths = allPages.map((_, index) => index === 0 ? "/" : "/page-" + (index + 1));
   const pageLinks = pagePaths;
-  const visible = blocks.filter(b => !b.hidden);
-  const html = visible.map(b => blockHtml(b, pageLinks)).join("\n");
   const safeName = projectName.trim().toLowerCase().replace(/[^a-z0-9-]+/g, "-") || "template-project";
   const readme = (kind: string) => "# " + projectName + "\n\nمشروع " + kind + " مولّد بواسطة Template Studio.\n\nشغّل npm install ثم npm run dev.\n";
   if (tech === "html") {
@@ -376,7 +374,7 @@ export default function Home() {
             <div className="mb-3 flex flex-wrap items-center justify-between gap-2"><h2 className="text-sm font-black">توليد المشروع</h2><select value={tech} onChange={e => { setTech(e.target.value as Tech); setCodeFile(0); }} className="rounded-lg border px-3 py-2 text-xs"><option value="next">Next.js + TypeScript</option><option value="next-tailwind">Next.js + Tailwind</option><option value="react">React + TypeScript</option><option value="react-tailwind">React + Tailwind</option><option value="html">HTML + CSS + JavaScript</option><option value="vue">Vue 3</option></select></div>
             <div className="flex flex-wrap gap-2"><button onClick={() => downloadText(currentFile.name.split("/").pop() || "file.txt", currentFile.content)} className="rounded-lg border px-3 py-2 text-xs">تنزيل الملف المحدد</button><button onClick={() => downloadZip(files)} className="rounded-lg bg-slate-900 px-4 py-2 text-xs font-bold text-white">تنزيل المشروع ZIP ({files.length} ملفات)</button><button onClick={copyCode} className="rounded-lg border px-3 py-2 text-xs">{copied ? "تم النسخ ✓" : "نسخ الملف"}</button></div>
             {showCode && <div className="mt-3 overflow-hidden rounded-xl bg-[#101827] text-white"><div className="flex flex-wrap gap-1 border-b border-white/10 p-2">{files.map((f,i) => <button key={f.name} onClick={() => setCodeFile(i)} className={`rounded-lg px-2 py-1 text-[10px] ${codeFile === i ? "bg-white text-slate-900" : "bg-white/10"}`}>{f.name}</button>)}</div><pre dir="ltr" className="max-h-[360px] overflow-auto whitespace-pre-wrap break-words p-3 text-left text-[10px] leading-5 text-emerald-200">{currentFile.content}</pre></div>}
-            <p className="mt-2 text-[10px] text-slate-500">يُنشأ مجلد الصفحة النشطة حسب التقنية المختارة. التصدير الحالي للصفحة المحددة فقط؛ سيأتي تجميع كل الصفحات في مشروع واحد في تحديث التصدير التالي.</p>
+            <p className="mt-2 text-[10px] text-slate-500">يُصدّر المشروع جميع صفحاته في ملف ZIP واحد، مع ربط التنقل بينها تلقائياً حسب التقنية المختارة.</p>
           </div>
         </section>
 
