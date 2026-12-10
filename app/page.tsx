@@ -3,7 +3,7 @@
 import { useMemo, useState } from "react";
 
 type BlockType = "header" | "hero" | "text" | "products" | "button" | "image" | "features" | "footer" | "spacer";
-type Block = { id: string; type: BlockType; title: string; text: string };
+type Block = { id: string; type: BlockType; title: string; text: string; textColor: string; backgroundColor: string };
 
 const catalog: { type: BlockType; label: string; icon: string; hint: string; title: string; text: string }[] = [
   { type: "header", label: "رأس الصفحة", icon: "▤", hint: "الشعار وروابط التنقل", title: "متجري", text: "الرئيسية · المنتجات · تواصل معنا" },
@@ -19,7 +19,7 @@ const catalog: { type: BlockType; label: string; icon: string; hint: string; tit
 
 const makeBlock = (type: BlockType): Block => {
   const item = catalog.find((x) => x.type === type)!;
-  return { id: `${type}-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`, type, title: item.title, text: item.text };
+  return { id: `${type}-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`, type, title: item.title, text: item.text, textColor: "#172033", backgroundColor: "#ffffff" };
 };
 
 function escapeCode(value: string) {
@@ -55,6 +55,7 @@ export default function Home() {
   const [dragging, setDragging] = useState<string | null>(null);
   const [codeTab, setCodeTab] = useState<"tsx" | "css">("tsx");
   const [copied, setCopied] = useState(false);
+  const [colorTarget, setColorTarget] = useState<"textColor" | "backgroundColor">("textColor");
   const selected = blocks.find((b) => b.id === selectedId) ?? null;
   const code = useMemo(() => codeTab === "tsx" ? makeReactCode(blocks) : makeCss(), [blocks, codeTab]);
 
@@ -67,7 +68,7 @@ export default function Home() {
     });
     setSelectedId(block.id);
   }
-  function updateSelected(key: "title" | "text", value: string) {
+  function updateSelected(key: "title" | "text" | "textColor" | "backgroundColor", value: string) {
     if (!selectedId) return;
     setBlocks((old) => old.map((b) => b.id === selectedId ? { ...b, [key]: value } : b));
   }
