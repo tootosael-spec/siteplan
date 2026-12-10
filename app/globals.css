@@ -316,3 +316,67 @@ button,.btn,.secondary,.primary-cta{touch-action:manipulation}
  .print-page .hero-placeholder,.print-page .product-image,.print-page .site-gallery i{background:#fff!important;border:1px solid #777!important;color:#000!important}
  .print-page .site-features span,.print-page .product-sample{border:1px solid #777!important;background:#fff!important}
 }
+
+
+/* SitePlan professional architectural workspace palette */
+:root{
+ --ink:#172b45;--muted:#64748b;--teal:#147d8a;--teal-dark:#0f6472;
+ --line:#d7e2ec;--paper:#ffffff;--wash:#f2f6fb;color-scheme:light
+}
+html,body{background:#f2f6fb!important;color:#172b45!important}
+body{background-image:linear-gradient(180deg,#f7faff 0%,#eef3f9 100%)!important}
+body :is(.page-shell,.landing){background:transparent!important;color:#172b45!important}
+body :is(.form-card,.panel,.editor-card,.design-pagebar,.new-page-panel,.block-library,.layers-card,.properties-card,.template-card,.page-preview,.empty-state,.canvas-wrap){
+ background:#fff!important;color:#172b45!important;border:1px solid #d7e2ec!important;
+ box-shadow:0 7px 24px rgba(25,55,86,.055)!important
+}
+body :is(h1,h2,h3,h4,b,strong,label,.panel-title b,.side-heading b,.template-card b,.catalog-item b,.layer-name span){color:#172b45!important}
+body :is(p,small,.editor-meta,.design-heading p,.page-heading p,.helper,.panel-title small,.side-heading small,.template-card small,.catalog-item small,.saved-note){color:#64748b!important}
+body :is(.field,.form-card input,.properties-card input,.properties-card textarea){
+ background:#f8fafc!important;color:#172b45!important;border:1px solid #cbd8e5!important
+}
+body :is(.field:focus,.form-card input:focus,.properties-card input:focus,.properties-card textarea:focus){
+ border-color:#147d8a!important;box-shadow:0 0 0 3px rgba(20,125,138,.13)!important
+}
+body :is(.btn,.primary-cta,.site-header button,.site-block button,.save-top){
+ background:#147d8a!important;color:#fff!important;border:1px solid #147d8a!important;
+ box-shadow:0 5px 13px rgba(20,125,138,.16)!important
+}
+body :is(.btn:hover,.primary-cta:hover){background:#0f6472!important}
+body :is(.secondary,.back-link,.admin-link,.design-tabs button,.template-filter-row button,.layer-actions button){
+ background:#fff!important;color:#40566f!important;border:1px solid #d4dfeb!important
+}
+body :is(.design-tabs button.active,.template-filter-row button.chosen){
+ background:#e4f2f5!important;color:#116b78!important;border-color:#9bcbd1!important
+}
+body :is(.preview-panel){background:#e8eff7!important;border:1px solid #d2deeb!important}
+body :is(.device-frame){border-color:#263b55!important;box-shadow:0 14px 34px rgba(27,49,75,.15)!important}
+body :is(.site-preview){background:#fff!important;color:#172b45!important}
+body :is(.preview-select.is-selected,.layer-row.layer-active){background:#edf7f8!important;border-color:#56a6ad!important}
+body :is(.preview-select.is-selected:after){background:#147d8a!important;color:#fff!important}
+body :is(.side-heading>span,.template-panel-head>span){background:#e7f2f6!important;color:#146b7a!important}
+body :is(.catalog-item,.template-card){background:#f9fbfd!important;border-color:#dce6ef!important}
+body :is(.catalog-item>i,.template-card-icon,.feature-icon){background:#e6f1f5!important;color:#147d8a!important}
+body :is(.saved-note){background:#eaf0f6!important}
+body :is(.save-state-saving){background:#fff5df!important;color:#95651b!important}
+body :is(.save-state-saved){background:#e7f5ed!important;color:#23784c!important}
+body :is(.save-state-error){background:#fff0ee!important;color:#b34b45!important}
+body :is(.error-message){background:#fff1f0!important;color:#a83232!important;border-color:#f1c9c5!important}
+body :is(.site-footer-preview){background:#203b55!important;color:#fff!important}
+body :is(.site-footer-preview *){color:#fff!important}
+body :is(.site-hero){background:#edf5f8!important}
+body :is(.site-banner){background:#e3f1f3!important}
+body :is(.site-contact){background:#f0f6fa!important}
+body :is(.hero-placeholder,.product-image,.site-gallery i){background:#eaf1f6!important;color:#71869b!important}
+body :is(.site-header b,.site-hero-copy small,.site-banner small,.product-sample small,.site-features i){color:#147d8a!important}
+body :is(.site-header span,.site-hero p,.site-banner p,.site-text p,.site-gallery p,.site-contact p,.site-footer-preview p){color:#64748b!important}
+body :is(.site-block h2,.site-block h3,.site-block b){color:#203b55!important}
+body :is(.site-block button){background:#147d8a!important;color:#fff!important}
+body :is(.site-outline){background:#fff!important;color:#147d8a!important;border:1px solid #9bcbd1!important}
+body :is(.site-features span,.product-sample){background:#fff!important;border-color:#dce6ef!important}
+body :is(.layer-actions button:last-child){color:#b34b45!important}
+@media(max-width:820px){body{background:#f2f6fb!important}}
+@media print{
+ html,body{background:#fff!important}
+ .print-document{color:#000!important}
+}
