@@ -60,7 +60,7 @@ function makeFiles(blocks: Block[], tech: Tech, projectName: string): ExportFile
   if (tech === "html") return [
     { name: "index.html", content: `<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${esc(projectName)}</title><link rel="stylesheet" href="styles.css"></head><body><main class="page">${html}</main><script src="app.js" defer></script></body></html>` },
     { name: "styles.css", content: css },
-    { name: "app.js", content: 'document.documentElement.classList.add("template-studio-ready");\\n// أضف تفاعلات مشروعك هنا.\\n' },
+    { name: "app.js", content: 'document.documentElement.classList.add("template-studio-ready");\n// أضف تفاعلات مشروعك هنا.\n' },
     { name: "README.md", content: readme("HTML وCSS وJavaScript") },
   ];
   if (tech === "vue") return [
@@ -86,7 +86,7 @@ function makeFiles(blocks: Block[], tech: Tech, projectName: string): ExportFile
   }).join("\n      ");
   const component = `export default function App() { return <main className="page">\n      ${jsx}\n    </main>; }\n`;
   const reactFiles: ExportFile[] = [
-    { name: "src/App.tsx", content: 'import "./styles.css";\\n' + component },
+    { name: "src/App.tsx", content: 'import "./styles.css";\n' + component },
     { name: "src/main.tsx", content: 'import React from "react"; import { createRoot } from "react-dom/client"; import App from "./App"; createRoot(document.getElementById("root")!).render(<React.StrictMode><App /></React.StrictMode>);' },
     { name: "src/styles.css", content: css },
     { name: "index.html", content: '<!doctype html><html lang="ar" dir="rtl"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>' + esc(projectName) + '</title></head><body><div id="root"></div><script type="module" src="/src/main.tsx"></script></body></html>' },
@@ -96,18 +96,18 @@ function makeFiles(blocks: Block[], tech: Tech, projectName: string): ExportFile
     { name: "README.md", content: readme("React وTypeScript") },
   ];
   const nextFiles: ExportFile[] = [
-    { name: "app/page.tsx", content: '"use client";\\n\\n' + component },
+    { name: "app/page.tsx", content: '"use client";\n\n' + component },
     { name: "app/globals.css", content: css },
-    { name: "app/layout.tsx", content: 'import "./globals.css";\\nexport const metadata = { title: ' + JSON.stringify(projectName) + ' };\\nexport default function RootLayout({children}:{children:React.ReactNode}) { return <html lang="ar" dir="rtl"><body>{children}</body></html>; }' },
+    { name: "app/layout.tsx", content: 'import "./globals.css";\nexport const metadata = { title: ' + JSON.stringify(projectName) + ' };\nexport default function RootLayout({children}:{children:React.ReactNode}) { return <html lang="ar" dir="rtl"><body>{children}</body></html>; }' },
     { name: "tsconfig.json", content: JSON.stringify({ compilerOptions: { target: "ES2017", lib: ["dom", "dom.iterable", "esnext"], allowJs: true, skipLibCheck: true, strict: true, noEmit: true, esModuleInterop: true, module: "esnext", moduleResolution: "bundler", resolveJsonModule: true, isolatedModules: true, jsx: "preserve", incremental: true, plugins: [{ name: "next" }] }, include: ["next-env.d.ts", ".next/types/**/*.ts", "**/*.ts", "**/*.tsx"], exclude: ["node_modules"] }, null, 2) },
-    { name: "next-env.d.ts", content: '/// <reference types="next" />\\n/// <reference types="next/image-types/global" />\\n' },
+    { name: "next-env.d.ts", content: '/// <reference types="next" />\n/// <reference types="next/image-types/global" />\n' },
     { name: "package.json", content: JSON.stringify({ name: safeName, version: "1.0.0", scripts: { dev: "next dev", build: "next build", start: "next start" }, dependencies: { next: "14.2.25", react: "^18.3.1", "react-dom": "^18.3.1" }, devDependencies: { typescript: "^5.7.2", "@types/node": "^20.17.10", "@types/react": "^18.3.12", "@types/react-dom": "^18.3.1" } }, null, 2) },
     { name: "README.md", content: readme("Next.js وTypeScript") },
   ];
   const tailwindFiles: ExportFile[] = [
     { name: "tailwind.config.ts", content: 'import type { Config } from "tailwindcss"; export default { content: ["./index.html", "./src/**/*.{js,ts,jsx,tsx}"], theme: { extend: {} }, plugins: [] } satisfies Config;' },
     { name: "postcss.config.js", content: 'export default { plugins: { tailwindcss: {}, autoprefixer: {} } };' },
-    { name: "src/tailwind.css", content: '@tailwind base;\\n@tailwind components;\\n@tailwind utilities;\\n' },
+    { name: "src/tailwind.css", content: '@tailwind base;\n@tailwind components;\n@tailwind utilities;\n' },
   ];
   if (tech === "react-tailwind") {
     const files = reactFiles.filter(x => x.name !== "package.json").map(x => x.name === "src/main.tsx" ? { ...x, content: 'import "./tailwind.css";\n' + x.content } : x);
