@@ -6,16 +6,25 @@ import {randomUUID} from "crypto";
 export const runtime = "nodejs";
 
 export async function POST(q:NextRequest){
-  if(!await isAdmin()) return NextResponse.json({error:"غير مصرح"},{status:401});
   try {
     const b=await q.json();
-    if(!b.client_name||!b.project_name||!["store","company","restaurant","personal"].includes(b.site_type))
+    const clientName=String(b.client_name||"").trim();
+    const projectName=String(b.project_name||"").trim();
+    const siteType=b.site_type;
+    const phone=String(b.customer_phone||"").replace(/[^0-9]/g,"");
+    if(!clientName||!projectName||!["store","company","restaurant","personal"].includes(siteType))
       return NextResponse.json({error:"أكمل البيانات المطلوبة"},{status:400});
+    if(phone){
+      if(!/^05[0-9]{8}$/.test(phone)) return NextResponse.json({error:"أدخل رقم جوال سعودي صحيحاً يبدأ بـ 05"},{status:400});
+    } else if(!await isAdmin()) {
+      return NextResponse.json({error:"أدخل رقم الجوال للمتابعة"},{status:400});
+    }
     const id=randomUUID();
     await adminDb().collection("site_plans").doc(id).set({
-      client_name:String(b.client_name).trim(),
-      project_name:String(b.project_name).trim(),
-      site_type:b.site_type,
+      client_name:clientName,
+      project_name:projectName,
+      site_type:siteType,
+      ...(phone?{customer_phone:phone}:{}),
       sitemap_data:{pages:[],connections:[]},
       reviewed:false,
       created_at:new Date()
