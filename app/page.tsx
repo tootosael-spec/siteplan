@@ -53,7 +53,8 @@ function blockHtml(b: Block, pageLinks: string[] = []) {
   }
 }
 const css = `:root{font-family:Arial,sans-serif;color:#172033;background:#fff}*{box-sizing:border-box}body{margin:0}.page{max-width:1200px;margin:auto;padding:24px}.site-header{display:flex;justify-content:space-between;gap:20px;align-items:center}.site-header nav{display:flex;gap:18px;flex-wrap:wrap}.site-header a{color:inherit;text-decoration:none}.hero{padding:64px 7%;background:linear-gradient(120deg,#eef3ff,#f4f8ff)}.hero h1{font-size:clamp(30px,5vw,52px);margin:0 0 14px}.hero p,.text-section p,.products p{line-height:1.9;color:#64748b}.primary-button{display:inline-block;margin-top:18px;padding:13px 22px;border-radius:10px;background:#2457c5;color:white;text-decoration:none;font-weight:bold}.text-section,.products,.features{padding:38px 4%}.product-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;margin-top:20px}.product-card{display:grid;gap:10px;padding:14px;border:1px solid #e5e7eb;border-radius:14px}.product-image,.image-placeholder{min-height:150px;border-radius:10px;background:linear-gradient(135deg,#e9edfa,#f3f5fa)}.product-card span{color:#2457c5}.image-section img{width:100%;height:auto;display:block;border-radius:inherit}.action-section{padding:24px 4%}.image-section{margin:24px 4%}.feature-list{display:flex;flex-wrap:wrap;gap:12px;margin-top:18px}.feature-list span{padding:14px 18px;border-radius:12px;background:#f5f7fb}.site-footer{margin-top:30px;padding:30px;text-align:center;color:white;background:#172033}.spacer{height:56px}@media(max-width:640px){.page{padding:12px}.site-header{align-items:flex-start;flex-direction:column}.product-grid{grid-template-columns:1fr}.hero{padding:42px 22px}}`;
-function jsxForBlocks(pageBlocks: Block[], pageLinks: string[] = []) {\n  const jsx = pageBlocks.filter(b => !b.hidden).map((b, index) => {
+function jsxForBlocks(pageBlocks: Block[], pageLinks: string[] = []) {
+  const jsx = pageBlocks.filter(b => !b.hidden).map((b, index) => {
     const common = `style={{color:${JSON.stringify(b.textColor)},backgroundColor:${JSON.stringify(b.backgroundColor)},fontSize:${b.fontSize},fontFamily:${JSON.stringify(b.fontFamily)},textAlign:${JSON.stringify(b.align)},padding:${b.padding},borderRadius:${b.radius},opacity:${b.opacity / 100},boxShadow:${b.shadow ? '"0 8px 24px #17203318"' : '"none"'}}}`;
     const t = esc(b.title), d = esc(b.text);
     if (b.type === "header") return `<header ${common}><strong>${t}</strong><nav>${d.split("·").map((x, i) => `<a href="${pageLinks[i] || "#"}">${x.trim()}</a>`).join(" ")}</nav></header>`;
@@ -62,11 +63,13 @@ function jsxForBlocks(pageBlocks: Block[], pageLinks: string[] = []) {\n  const 
     if (b.type === "button") return `<section ${common}><a href=${JSON.stringify(b.href)}>${d || t}</a></section>`;
     if (b.type === "spacer") return "<div className='spacer' />";
     if (b.type === "products") return `<section ${common}><h2>${t}</h2><p>${d}</p><div className="product-grid">{[1,2,3].map(n => <article className="product-card" key={n}><div className="product-image" /><strong>{"منتج " + n}</strong><span>99 ر.س</span></article>)}</div></section>`;
-    if (b.type === "features") return `<section ${common}><h2>${t}</h2><div className="feature-list">${d.split("·").map((x,i) => `<span key={${i}}>${x.trim()}</span>`)}</div></section>`;
+    if (b.type === "features") return `<section ${common}><h2>${t}</h2><div className="feature-list">${d.split("·").map((x,i) => <span key={i}>{x.trim()}</span>)}</div></section>`;
     if (b.type === "footer") return `<footer ${common}><strong>${t}</strong><p>${d}</p></footer>`;
     return `<section ${common}><h2>${t}</h2><p>${d}</p></section>`;
   }).join("\n      ");
-  return jsx;\n}\nfunction makeFiles(blocks: Block[], tech: Tech, projectName: string, projectPages: StudioPage[] = []): ExportFile[] {
+  return jsx;
+}
+function makeFiles(blocks: Block[], tech: Tech, projectName: string, projectPages: StudioPage[] = []): ExportFile[] {
   const visible = blocks.filter(b => !b.hidden);
   const html = visible.map(b => blockHtml(b)).join("\n");
   const safeName = projectName.trim().toLowerCase().replace(/[^a-z0-9-]+/g, "-") || "template-project";
@@ -94,7 +97,7 @@ function jsxForBlocks(pageBlocks: Block[], pageLinks: string[] = []) {\n  const 
     { name: "package.json", content: JSON.stringify({ name: safeName, version: "1.0.0", scripts: { dev: "vite", build: "vite build" }, dependencies: { vue: "^3.5.0" }, devDependencies: { vite: "^6.0.0", "@vitejs/plugin-vue": "^5.2.0" } }, null, 2) },
     { name: "README.md", content: readme("Vue 3") },
   ];
-  const component = `export default function App() { return <main className="page">\n      ${jsx}\n    </main>; }\n`;
+  const component = `export default function App() { return <main className="page">\n      ${jsxForBlocks(visible)}\n    </main>; }\n`;
   const reactFiles: ExportFile[] = [
     { name: "src/App.tsx", content: 'import "./styles.css";\n' + component },
     { name: "src/main.tsx", content: 'import React from "react"; import { createRoot } from "react-dom/client"; import App from "./App"; createRoot(document.getElementById("root")!).render(<React.StrictMode><App /></React.StrictMode>);' },
