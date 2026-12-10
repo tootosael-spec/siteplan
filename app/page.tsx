@@ -113,13 +113,8 @@ function makeFiles(blocks: Block[], tech: Tech, projectName: string, projectPage
       { name: "README.md", content: readme("Vue 3 متعدد الصفحات") + "\nعدد الصفحات: " + allPages.length + "\n" },
     ];
   }
-  const component = "export default function App() { return <main className=\"page\">\\n      " + jsxForBlocks(visible, pageLinks) + "\\n    </main>; }\\n";
-  const reactPageMap = allPages.map((page, index) => ({
-    path: pagePaths[index],
-    jsx: jsxForBlocks(page.blocks, pageLinks)
-  }));
-  const reactComponent = 'import "./styles.css";\nconst pageMap = ' + JSON.stringify(reactPageMap) + ';\n' +
-    'export default function App() { const path = window.location.pathname.replace(/\\/$/, "") || "/"; const page = pageMap.find((item) => item.path === path) || pageMap[0]; return <main className="page" dangerouslySetInnerHTML={{ __html: page.jsx }} />; }\n';
+  const reactCases = allPages.map((page, index) => 'if (path === ' + JSON.stringify(pagePaths[index]) + ') return <main className="page">\n' + jsxForBlocks(page.blocks, pageLinks) + '\n</main>;').join("\n");
+  const reactComponent = 'import "./styles.css";\nexport default function App() { const rawPath = window.location.pathname; const path = rawPath.length > 1 && rawPath.endsWith("/") ? rawPath.slice(0, -1) : rawPath; ' + reactCases + ' return <main className="page">\n' + jsxForBlocks(allPages[0].blocks, pageLinks) + '\n</main>; }\n';
   const reactFiles: ExportFile[] = [
     { name: "src/App.tsx", content: reactComponent },
     { name: "src/main.tsx", content: 'import React from "react"; import { createRoot } from "react-dom/client"; import App from "./App"; createRoot(document.getElementById("root")!).render(<React.StrictMode><App /></React.StrictMode>);' },
