@@ -290,3 +290,29 @@ button,.btn,.secondary,.primary-cta{touch-action:manipulation}
   .hero{min-height:560px}
   .feature-strip{padding-block:28px}
 }
+
+/* Customer export and print-to-PDF */
+.print-document{display:none}
+@media print{
+ @page{size:A4;margin:14mm}
+ html,body{background:#fff!important;color:#000!important;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+ .design-shell>*:not(.print-document){display:none!important}
+ .design-shell{display:block!important;max-width:none!important;margin:0!important;padding:0!important;min-height:0!important}
+ .print-document{display:block!important;width:100%;color:#000;background:#fff}
+ .print-cover{min-height:245mm;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;page-break-after:always}
+ .print-cover h1{font-size:30pt;margin:0 0 12pt}
+ .print-cover p{font-size:16pt;margin:0 0 12pt}
+ .print-cover small{font-size:10pt}
+ .print-page{page-break-after:always;break-after:page;min-height:260mm;overflow:hidden}
+ .print-page:last-child{page-break-after:auto;break-after:auto}
+ .print-page h2{font-size:19pt;border-bottom:2px solid #000;padding:0 0 9pt;margin:0 0 14pt}
+ .print-page .site-preview{display:block!important;min-height:0!important;padding:0!important;overflow:visible!important;background:#fff!important}
+ .print-page .print-block{break-inside:avoid;page-break-inside:avoid;margin:0 0 8pt}
+ .print-page .site-block{color:#000!important}
+ .print-page .site-header,.print-page .site-banner,.print-page .site-features,.print-page .site-contact,.print-page .site-hero,.print-page .site-footer-preview{border:1px solid #000!important;background:#fff!important;color:#000!important}
+ .print-page .site-header b,.print-page .site-hero h2,.print-page .site-banner h3,.print-page .site-text h3,.print-page .site-products h3,.print-page .site-features h3,.print-page .site-gallery h3,.print-page .site-contact h3{color:#000!important}
+ .print-page .site-header span,.print-page .site-hero p,.print-page .site-banner p,.print-page .site-text p,.print-page .site-gallery p,.print-page .site-contact p,.print-page .site-footer-preview p{color:#333!important}
+ .print-page .site-block button{background:#fff!important;color:#000!important;border:1px solid #000!important}
+ .print-page .hero-placeholder,.print-page .product-image,.print-page .site-gallery i{background:#fff!important;border:1px solid #777!important;color:#000!important}
+ .print-page .site-features span,.print-page .product-sample{border:1px solid #777!important;background:#fff!important}
+}
