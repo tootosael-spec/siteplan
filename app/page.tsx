@@ -43,7 +43,7 @@ export default function Home() {
         <article><span className="feature-icon">▤</span><div><b>رتّب صفحاتك</b><small>احفظ كل صفحة باسمها</small></div></article>
         <article><span className="feature-icon">↗</span><div><b>شارك عملك</b><small>أرسل المخططات كصور PNG</small></div></article>
       </section>
-      <footer className="site-footer">SitePlan <span>·</span> مخططاتك تبدأ بخطوة</footer>
+      <footer className="site-footer">SitePlan <span>·</span> مخططاتك تبدأ بخطوة<br/><small style={{display:"block",marginTop:7}}>© جميع الحقوق محفوظة · من تصميم المهندس علي بن منيف النهدي</small></footer>
     </main>
   );
 }
