@@ -180,9 +180,9 @@ async function downloadZip(files: ExportFile[]) {
   for (const file of files) {
     const name = enc.encode(file.name), data = enc.encode(file.content), crc = crc32(data);
     const lh = new Uint8Array(30 + name.length + data.length), lv = new DataView(lh.buffer);
-    lv.setUint32(0, 0x04034b50, true); lv.setUint16(4, 20, true); lv.setUint32(14, crc, true); lv.setUint32(18, data.length, true); lv.setUint32(22, data.length, true); lv.setUint16(26, name.length, true); lh.set(name, 30); lh.set(data, 30 + name.length); local.push(lh);
+    lv.setUint32(0, 0x04034b50, true); lv.setUint16(4, 20, true); lv.setUint16(6, 0x0800, true); lv.setUint32(14, crc, true); lv.setUint32(18, data.length, true); lv.setUint32(22, data.length, true); lv.setUint16(26, name.length, true); lh.set(name, 30); lh.set(data, 30 + name.length); local.push(lh);
     const ch = new Uint8Array(46 + name.length), cv = new DataView(ch.buffer);
-    cv.setUint32(0, 0x02014b50, true); cv.setUint16(4, 20, true); cv.setUint16(6, 20, true); cv.setUint32(16, crc, true); cv.setUint32(20, data.length, true); cv.setUint32(24, data.length, true); cv.setUint16(28, name.length, true); cv.setUint32(42, offset, true); ch.set(name, 46); central.push(ch); offset += lh.length;
+    cv.setUint32(0, 0x02014b50, true); cv.setUint16(4, 20, true); cv.setUint16(6, 20, true); cv.setUint16(8, 0x0800, true); cv.setUint32(16, crc, true); cv.setUint32(20, data.length, true); cv.setUint32(24, data.length, true); cv.setUint16(28, name.length, true); cv.setUint32(42, offset, true); ch.set(name, 46); central.push(ch); offset += lh.length;
   }
   const centralSize = central.reduce((n, x) => n + x.length, 0), end = new Uint8Array(22), ev = new DataView(end.buffer);
   ev.setUint32(0, 0x06054b50, true); ev.setUint16(8, files.length, true); ev.setUint16(10, files.length, true); ev.setUint32(12, centralSize, true); ev.setUint32(16, offset, true);
@@ -190,7 +190,7 @@ async function downloadZip(files: ExportFile[]) {
   const archive = new Uint8Array(parts.reduce((total, part) => total + part.length, 0));
   let cursor = 0; parts.forEach(part => { archive.set(part, cursor); cursor += part.length; });
   const blob = new Blob([archive.buffer as ArrayBuffer], { type: "application/zip" });
-  const url = URL.createObjectURL(blob), a = document.createElement("a"); a.href = url; a.download = "template-studio-project.zip"; a.click(); URL.revokeObjectURL(url);
+  const url = URL.createObjectURL(blob), a = document.createElement("a"); a.href = url; a.download = "template-studio-project.zip"; document.body.appendChild(a); a.click(); a.remove(); window.setTimeout(() => URL.revokeObjectURL(url), 1500);
 }
 
 export default function Home() {
@@ -212,8 +212,9 @@ export default function Home() {
   const [future, setFuture] = useState<Block[][]>([]);
   const [ready, setReady] = useState(false);
   const [imageStatus, setImageStatus] = useState("");
+  const [confirmDeletePage, setConfirmDeletePage] = useState(false);
   const selected = blocks.find(b => b.id === selectedId) ?? null;
-  const files = useMemo(() => makeFiles(blocks, tech, projectName, pages), [blocks, tech, projectName, pages]);
+  const files = useMemo(() => makeFiles(blocks, tech, projectName, pages.map(page => page.id === activePageId ? { ...page, blocks } : page)), [blocks, tech, projectName, pages, activePageId]);
   const currentFile = files[Math.min(codeFile, files.length - 1)];
   const frameWidth = device === "mobile" ? "390px" : device === "tablet" ? "768px" : "100%";
   const previewBlocks = blocks.filter(b => !b.hidden);
@@ -232,9 +233,19 @@ export default function Home() {
   }, []);
   useEffect(() => {
     if (!ready) return;
+    setPages(old => {
+      const index = old.findIndex(page => page.id === activePageId);
+      if (index < 0 || old[index].blocks === blocks) return old;
+      const next = old.slice();
+      next[index] = { ...old[index], blocks };
+      return next;
+    });
+  }, [blocks, activePageId, ready]);
+  useEffect(() => {
+    if (!ready) return;
     setSaveState("جارٍ الحفظ…");
     const timer = window.setTimeout(() => {
-      try { localStorage.setItem(STORAGE_KEY, JSON.stringify({ blocks, pages, activePageId, projectName, savedComponents })); setSaveState("تم الحفظ تلقائياً ✓"); }
+      try { const savedPages = pages.map(page => page.id === activePageId ? { ...page, blocks } : page); localStorage.setItem(STORAGE_KEY, JSON.stringify({ blocks, pages: savedPages, activePageId, projectName, savedComponents })); setSaveState("تم الحفظ تلقائياً ✓"); }
       catch { setSaveState("تعذر الحفظ في هذا المتصفح"); }
     }, 450);
     return () => window.clearTimeout(timer);
@@ -242,18 +253,19 @@ export default function Home() {
 
   function addPage() {
     const page = { id: `page-${Date.now()}`, name: `صفحة جديدة ${pages.length + 1}`, blocks: [] as Block[] };
-    setPages(old => [...old, page]); setActivePageId(page.id); setBlocks([]); setSelectedId(null); setPast([]); setFuture([]);
+    setPages(old => [...old, page]); setActivePageId(page.id); setBlocks([]); setSelectedId(null); setPast([]); setFuture([]); setConfirmDeletePage(false);
   }
   function switchPage(id: string) {
     if (id === activePageId) return;
     const page = pages.find(x => x.id === id); if (!page) return;
-    setActivePageId(id); setBlocks(page.blocks); setSelectedId(null); setPast([]); setFuture([]);
+    setActivePageId(id); setBlocks(page.blocks); setSelectedId(null); setPast([]); setFuture([]); setConfirmDeletePage(false);
   }
   function renamePage(name: string) { setPages(old => old.map(page => page.id === activePageId ? { ...page, name } : page)); }
   function deletePage() {
-    if (pages.length <= 1 || !window.confirm("هل تريد حذف الصفحة الحالية؟")) return;
+    if (pages.length <= 1) return;
     const next = pages.filter(page => page.id !== activePageId);
-    setPages(next); setActivePageId(next[0].id); setBlocks(next[0].blocks); setSelectedId(null); setPast([]); setFuture([]);
+    if (next.length === pages.length || !next.length) return;
+    setPages(next); setActivePageId(next[0].id); setBlocks(next[0].blocks); setSelectedId(null); setPast([]); setFuture([]); setConfirmDeletePage(false);
   }
   function changeBlocks(next: Block[]) {
     setPast(old => [...old.slice(-39), blocks]);
@@ -340,7 +352,7 @@ export default function Home() {
           <div className="rounded-2xl border border-slate-200 bg-white p-3">
             <div className="mb-3 flex items-center justify-between gap-2"><div><h2 className="text-sm font-black">صفحات المشروع</h2><p className="text-[10px] text-slate-500">كل صفحة لها تصميم وعناصر مستقلة</p></div><button onClick={addPage} className="rounded-lg bg-blue-700 px-3 py-2 text-xs font-bold text-white">＋ صفحة جديدة</button></div>
             <div className="flex flex-wrap gap-2">{pages.map(page => <button key={page.id} onClick={() => switchPage(page.id)} className={`rounded-lg border px-3 py-2 text-xs ${page.id === activePageId ? "border-blue-600 bg-blue-50 font-black text-blue-700" : "border-slate-200 bg-white"}`}>{page.name} <span className="text-[10px] text-slate-400">({page.blocks.length})</span></button>)}</div>
-            <div className="mt-3 flex flex-wrap items-center gap-2"><label className="text-[11px] font-bold">اسم الصفحة الحالية</label><input value={pages.find(page => page.id === activePageId)?.name || ""} onChange={e => renamePage(e.target.value)} className="min-w-0 flex-1 rounded-lg border px-3 py-2 text-xs"/><button disabled={pages.length <= 1} onClick={deletePage} className="rounded-lg border border-red-200 px-3 py-2 text-xs text-red-600 disabled:opacity-30">حذف الصفحة</button></div>
+            <div className="mt-3 flex flex-wrap items-center gap-2"><label className="text-[11px] font-bold">اسم الصفحة الحالية</label><input value={pages.find(page => page.id === activePageId)?.name || ""} onChange={e => renamePage(e.target.value)} className="min-w-0 flex-1 rounded-lg border px-3 py-2 text-xs"/>{confirmDeletePage ? <><span className="text-[10px] font-bold text-red-600">تأكيد حذف هذه الصفحة؟</span><button disabled={pages.length <= 1} onClick={deletePage} className="rounded-lg bg-red-600 px-3 py-2 text-xs text-white disabled:opacity-30">تأكيد الحذف</button><button onClick={() => setConfirmDeletePage(false)} className="rounded-lg border px-3 py-2 text-xs">إلغاء</button></> : <button disabled={pages.length <= 1} onClick={() => setConfirmDeletePage(true)} className="rounded-lg border border-red-200 px-3 py-2 text-xs text-red-600 disabled:opacity-30">حذف الصفحة</button>}</div>
           </div>
           <div className="rounded-2xl border border-slate-200 bg-white p-3 md:p-4">
             <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
