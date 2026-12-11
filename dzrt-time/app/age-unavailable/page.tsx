@@ -5,7 +5,7 @@ export default function AgeUnavailablePage() {
     <section className="w-full max-w-md rounded-3xl bg-white p-7 text-center shadow-sm">
       <div className="mx-auto grid h-16 w-16 place-items-center rounded-full bg-amber-100 text-2xl font-black text-amber-800">!</div>
       <h1 className="mt-5 text-2xl font-black">تعذر التحقق من العمر</h1>
-      <p className="mt-3 text-sm leading-7 text-gray-600">لم يتوفر تاريخ الميلاد الكامل في حساب Google أو لم تسمح Google بقراءته. لن نسمح بالدخول دون التحقق، ولن نطلب منك اسماً أو جوالاً أو وثيقة.</p>
+      <p className="mt-3 text-sm leading-7 text-gray-600">لم توفر Google فئة عمرية لحسابك أو لم تسمح بقراءتها. لن نسمح بالدخول دون التحقق، ولن نطلب منك اسماً أو جوالاً أو وثيقة.</p>
       <Link href="/order" className="mt-6 inline-flex rounded-xl bg-dzrt-900 px-6 py-3 font-bold text-white">المحاولة مجدداً</Link>
     </section>
   </main>;
