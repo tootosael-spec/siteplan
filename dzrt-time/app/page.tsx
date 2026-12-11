@@ -3,7 +3,8 @@
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 
-type Shop = { id: string; name: string; city?: string; quantity: number };
+type StockStatus = "available" | "limited" | "out_of_stock";
+type Shop = { id: string; name: string; city?: string; stock_status: StockStatus | null };
 type Catalog = {
   product: { name: string; strength?: string; cash_price: number; mada_price: number };
   shops: Shop[];
@@ -12,10 +13,11 @@ type Catalog = {
 const API = process.env.NEXT_PUBLIC_DZRT_API_URL;
 const API_KEY = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
 
-function stockState(quantity: number) {
-  if (quantity <= 0) return { label: "نفدت الكمية", color: "bg-red-100 text-red-800", dot: "bg-red-500" };
-  if (quantity <= 5) return { label: "كمية محدودة", color: "bg-amber-100 text-amber-800", dot: "bg-amber-500" };
-  return { label: "متوفر", color: "bg-emerald-100 text-emerald-800", dot: "bg-emerald-500" };
+function stockState(status: StockStatus | null) {
+  if (status === "available") return { label: "متوفر", color: "bg-emerald-100 text-emerald-800", dot: "bg-emerald-500" };
+  if (status === "limited") return { label: "كمية محدودة", color: "bg-amber-100 text-amber-800", dot: "bg-amber-500" };
+  if (status === "out_of_stock") return { label: "نفدت الكمية", color: "bg-red-100 text-red-800", dot: "bg-red-500" };
+  return { label: "لم يحدد المحل الحالة بعد", color: "bg-gray-100 text-gray-700", dot: "bg-gray-400" };
 }
 
 export default function HomePage() {
@@ -40,8 +42,6 @@ export default function HomePage() {
   }, []);
 
   const product = catalog?.product;
-  const totalStock = catalog?.shops.reduce((sum, shop) => sum + Number(shop.quantity || 0), 0) ?? 0;
-  const overall = stockState(totalStock);
 
   return (
     <main dir="rtl" className="min-h-screen bg-white px-4 py-6 text-black sm:px-6">
@@ -56,7 +56,7 @@ export default function HomePage() {
 
         <section className="py-8 text-center">
           <h2 className="text-xl font-black">منتجاتنا</h2>
-          <p className="mt-2 text-sm text-gray-500">اختر المنتج وتأكد من توفره في المحل</p>
+          <p className="mt-2 text-sm text-gray-500">اختر المنتج وتأكد من حالته في المحل</p>
         </section>
 
         {loading ? (
@@ -73,25 +73,22 @@ export default function HomePage() {
             <h3 className="mt-5 text-xl font-black">{product.name}</h3>
             {product.strength && <p className="mt-1 text-sm text-gray-500">{product.strength}</p>}
             <p className="mt-3 text-2xl font-black">{product.cash_price} ر.س</p>
-            <div className="mt-3 flex justify-center">
-              <span className={"inline-flex items-center gap-2 rounded-full px-4 py-2 text-sm font-bold " + overall.color}>
-                <span className={"h-2.5 w-2.5 rounded-full " + overall.dot} />
-                {overall.label}
-              </span>
-            </div>
 
             <div className="mt-7 rounded-2xl border border-gray-100 bg-white p-4 text-right">
               <h4 className="font-black">حالة المخزون حسب المحل</h4>
               <div className="mt-3 divide-y divide-gray-100">
                 {catalog!.shops.map((shop) => {
-                  const status = stockState(Number(shop.quantity || 0));
+                  const status = stockState(shop.stock_status);
                   return (
                     <div key={shop.id} className="flex items-center justify-between gap-3 py-3">
                       <div>
                         <p className="font-bold">{shop.name}</p>
                         {shop.city && <p className="mt-1 text-xs text-gray-500">{shop.city}</p>}
                       </div>
-                      <span className={"shrink-0 rounded-full px-3 py-1.5 text-xs font-bold " + status.color}>{status.label}</span>
+                      <span className={"shrink-0 inline-flex items-center gap-2 rounded-full px-3 py-1.5 text-xs font-bold " + status.color}>
+                        <span className={"h-2 w-2 rounded-full " + status.dot} />
+                        {status.label}
+                      </span>
                     </div>
                   );
                 })}
