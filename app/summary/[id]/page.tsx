@@ -67,25 +67,25 @@ export default function StoreSummaryPage({ params }: { params: { id: string } })
         }
       } catch { /* Try the shared database if the local draft is unavailable. */ }
 
-      const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
-      const anon = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
-      if (url && anon) {
-        try {
-          const response = await fetch(`${url}/rest/v1/stores?id=eq.${encodeURIComponent(params.id)}&select=data_json`, {
-            headers: { apikey: anon, Authorization: `Bearer ${anon}` },
-            cache: "no-store",
-          });
-          if (!response.ok) throw new Error(`تعذر قراءة المتجر من قاعدة البيانات (${response.status}).`);
-          const rows = await response.json();
-          if (rows[0]?.data_json && active) {
-            setData(rows[0].data_json);
-            setStatus("تم تحميل المتجر من قاعدة البيانات.");
-            return;
-          }
-        } catch (error) {
-          if (active) setStatus(error instanceof Error ? error.message : "تعذر تحميل بيانات المتجر.");
+      if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(params.id)) {
+        if (active) setStatus("هذا الرابط لا يحتوي على معرّف صالح لاسترجاع المتجر من السحابة.");
+        return;
+      }
+      try {
+        const response = await fetch("https://ohuzrzdwfvvkmzhsspoq.supabase.co/functions/v1/matjari-store?id=" + encodeURIComponent(params.id), {
+          headers: { apikey: "sb_publishable_bETOdlRxomXIQBuAasCKFA_YIsv20WR" },
+          cache: "no-store",
+        });
+        const result = await response.json();
+        if (!response.ok) throw new Error(result.error || "تعذر تحميل بيانات المتجر.");
+        if (active && result.store?.data_json) {
+          setData(result.store.data_json);
+          setStatus("تم تحميل المتجر من Supabase.");
           return;
         }
+      } catch (error) {
+        if (active) setStatus(error instanceof Error ? error.message : "تعذر تحميل بيانات المتجر.");
+        return;
       }
       if (active) setStatus("لم نعثر على بيانات لهذا الرابط على الجهاز أو في قاعدة البيانات.");
     }
@@ -106,26 +106,20 @@ export default function StoreSummaryPage({ params }: { params: { id: string } })
     window.setTimeout(() => setCopied(false), 1800);
   }
   async function saveToDatabase() {
-    const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
-    const anon = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
-    if (!url || !anon || !data) { setStatus("الحفظ السحابي غير مفعّل. يمكنك تنزيل JSON والاحتفاظ به محلياً."); return; }
+    if (!data) return;
+    if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(params.id)) {
+      setStatus("هذا الرابط لا يحتوي على معرّف UUID صالح للحفظ السحابي.");
+      return;
+    }
     setStatus("جارٍ حفظ المتجر في قاعدة البيانات…");
     try {
-      const response = await fetch(`${url}/rest/v1/stores?on_conflict=id`, {
+      const response = await fetch("https://ohuzrzdwfvvkmzhsspoq.supabase.co/functions/v1/matjari-store?id=" + encodeURIComponent(params.id), {
         method: "POST",
-        headers: {
-          apikey: anon, Authorization: `Bearer ${anon}`,
-          "Content-Type": "application/json",
-          Prefer: "resolution=merge-duplicates,return=minimal",
-        },
-        body: JSON.stringify({
-          id: params.id,
-          store_name: data.draft.storeName,
-          template: data.draft.template,
-          data_json: data,
-        }),
+        headers: { apikey: "sb_publishable_bETOdlRxomXIQBuAasCKFA_YIsv20WR", "Content-Type": "application/json" },
+        body: JSON.stringify({ data_json: data }),
       });
-      if (!response.ok) throw new Error(`فشل الحفظ السحابي (${response.status}).`);
+      const result = await response.json();
+      if (!response.ok) throw new Error(result.error || "فشل الحفظ السحابي.");
       setStatus("تم حفظ نسخة المتجر في Supabase، مع بقاء ملف JSON قابلاً للتشغيل المستقل.");
     } catch (error) {
       setStatus(error instanceof Error ? error.message : "تعذر الحفظ السحابي.");
