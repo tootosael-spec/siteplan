@@ -5,12 +5,12 @@ import { useRouter } from "next/navigation";
 import { getSupabaseBrowserClient } from "./lib/supabase-browser";
 
 function normalizeSaudiPhone(value: string) {
-  let phone = value.replace(/[\s()-]/g, "");
+  let phone = value.replace(/[\\s()-]/g, "");
   if (phone.startsWith("00966")) phone = "+966" + phone.slice(5);
   else if (phone.startsWith("966")) phone = "+" + phone;
   else if (phone.startsWith("05")) phone = "+966" + phone.slice(1);
   else if (phone.startsWith("5")) phone = "+966" + phone;
-  return /^\+9665\d{8}$/.test(phone) ? phone : "";
+  return /^\\+9665\\d{8}$/.test(phone) ? phone : "";
 }
 
 export default function HomePage() {
@@ -22,16 +22,28 @@ export default function HomePage() {
 
   useEffect(() => {
     let alive = true;
-    const supabase = getSupabaseBrowserClient();
-    supabase.auth.getSession().then(({ data }) => {
-      if (!alive) return;
-      const savedPhone = data.session?.user?.user_metadata?.phone;
-      if (data.session && savedPhone) {
-        router.replace("/order");
-      } else {
+
+    async function checkSession() {
+      try {
+        const supabase = getSupabaseBrowserClient();
+        const { data, error: sessionError } = await supabase.auth.getSession();
+        if (sessionError) throw sessionError;
+        if (!alive) return;
+
+        const savedPhone = data.session?.user?.user_metadata?.phone;
+        if (data.session && savedPhone) {
+          router.replace("/order");
+        } else {
+          setLoading(false);
+        }
+      } catch (e) {
+        if (!alive) return;
+        setError(e instanceof Error ? e.message : "تعذر الاتصال بخدمة تسجيل الدخول.");
         setLoading(false);
       }
-    }).catch(() => alive && setLoading(false));
+    }
+
+    checkSession();
     return () => { alive = false; };
   }, [router]);
 
