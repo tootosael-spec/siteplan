@@ -1,0 +1,14 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root { color-scheme: light; }
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; }
+body {
+  margin: 0;
+  background: #f7faf8;
+  color: #102d22;
+  font-family: Arial, Tahoma, sans-serif;
+}
+button, input, select { font: inherit; }
