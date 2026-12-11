@@ -73,6 +73,7 @@ function makeFiles(blocks: Block[], tech: Tech, projectName: string, projectPage
   const allPages = projectPages.length ? projectPages : [{ id: "home", name: "الرئيسية", blocks }];
   const pagePaths = allPages.map((_, index) => index === 0 ? "/" : "/page-" + (index + 1));
   const pageLinks = pagePaths;
+  const spaPageLinks = pagePaths.map(path => path === "/" ? "#/" : "#" + path);
   const safeName = projectName.trim().toLowerCase().replace(/[^a-z0-9-]+/g, "-") || "template-project";
   const readme = (kind: string) => "# " + projectName + "\n\nمشروع " + kind + " مولّد بواسطة Template Studio.\n\nشغّل npm install ثم npm run dev.\n";
   if (tech === "html") {
@@ -99,9 +100,9 @@ function makeFiles(blocks: Block[], tech: Tech, projectName: string, projectPage
   if (tech === "vue") {
     const pageContents = allPages.map((page, index) => ({
       path: pagePaths[index],
-      html: page.blocks.filter(b => !b.hidden).map(b => blockHtml(b, pageLinks)).join("\n")
+      html: page.blocks.filter(b => !b.hidden).map(b => blockHtml(b, spaPageLinks)).join("\n")
     }));
-    const content = "const pages = " + JSON.stringify(pageContents) + ";\nconst rawPath = window.location.pathname;\nconst currentPath = rawPath.length > 1 && rawPath.endsWith('/') ? rawPath.slice(0, -1) : rawPath;\nconst content = (pages.find(page => page.path === currentPath) || pages[0]).html;";
+    const content = "const pages = " + JSON.stringify(pageContents) + ";\nconst rawPath = window.location.hash.replace(/^#/, "") || "/";\nconst currentPath = rawPath.length > 1 && rawPath.endsWith("/") ? rawPath.slice(0, -1) : rawPath;\nconst content = (pages.find(page => page.path === currentPath) || pages[0]).html;";
     return [
       { name: "src/App.vue", content: '<template><main class="page"><div v-html="content"></div></main></template>\n<script setup>\n' + content + '\n</script>\n<style>' + css + '</style>\n' },
       { name: "src/main.js", content: 'import { createApp } from "vue"; import App from "./App.vue"; createApp(App).mount("#app");' },
@@ -111,8 +112,8 @@ function makeFiles(blocks: Block[], tech: Tech, projectName: string, projectPage
       { name: "README.md", content: readme("Vue 3 متعدد الصفحات") + "\nعدد الصفحات: " + allPages.length + "\n" },
     ];
   }
-  const reactCases = allPages.map((page, index) => 'if (path === ' + JSON.stringify(pagePaths[index]) + ') return <main className="page">\n' + jsxForBlocks(page.blocks, pageLinks) + '\n</main>;').join("\n");
-  const reactComponent = 'import "./styles.css";\nexport default function App() { const rawPath = window.location.pathname; const path = rawPath.length > 1 && rawPath.endsWith("/") ? rawPath.slice(0, -1) : rawPath; ' + reactCases + ' return <main className="page">\n' + jsxForBlocks(allPages[0].blocks, pageLinks) + '\n</main>; }\n';
+  const reactCases = allPages.map((page, index) => 'if (path === ' + JSON.stringify(pagePaths[index]) + ') return <main className="page">\n' + jsxForBlocks(page.blocks, spaPageLinks) + '\n</main>;').join("\n");
+  const reactComponent = 'import "./styles.css";\nexport default function App() { const rawPath = window.location.hash.replace(/^#/, "") || "/"; const path = rawPath.length > 1 && rawPath.endsWith("/") ? rawPath.slice(0, -1) : rawPath; ' + reactCases + ' return <main className="page">\n' + jsxForBlocks(allPages[0].blocks, pageLinks) + '\n</main>; }\n';
   const reactFiles: ExportFile[] = [
     { name: "src/App.tsx", content: reactComponent },
     { name: "src/main.tsx", content: 'import React from "react"; import { createRoot } from "react-dom/client"; import App from "./App"; createRoot(document.getElementById("root")!).render(<React.StrictMode><App /></React.StrictMode>);' },
