@@ -4,33 +4,71 @@ import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { getSupabaseBrowserClient } from "./lib/supabase-browser";
 
+function normalizeSaudiPhone(value: string) {
+  let phone = value.replace(/[\s()-]/g, "");
+  if (phone.startsWith("00966")) phone = "+966" + phone.slice(5);
+  else if (phone.startsWith("966")) phone = "+" + phone;
+  else if (phone.startsWith("05")) phone = "+966" + phone.slice(1);
+  else if (phone.startsWith("5")) phone = "+966" + phone;
+  return /^\+9665\d{8}$/.test(phone) ? phone : "";
+}
+
 export default function HomePage() {
   const router = useRouter();
   const [loading, setLoading] = useState(true);
-  const [busy, setBusy] = useState("");
+  const [phone, setPhone] = useState("");
+  const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
 
   useEffect(() => {
+    let alive = true;
     const supabase = getSupabaseBrowserClient();
     supabase.auth.getSession().then(({ data }) => {
-      if (data.session) router.replace("/order");
-      else setLoading(false);
-    }).catch(() => setLoading(false));
+      if (!alive) return;
+      const savedPhone = data.session?.user?.user_metadata?.phone;
+      if (data.session && savedPhone) {
+        router.replace("/order");
+      } else {
+        setLoading(false);
+      }
+    }).catch(() => alive && setLoading(false));
+    return () => { alive = false; };
   }, [router]);
 
-  async function signIn(provider: "google" | "apple") {
-    setBusy(provider);
+  async function signIn(e: React.FormEvent<HTMLFormElement>) {
+    e.preventDefault();
     setError("");
+    const normalizedPhone = normalizeSaudiPhone(phone);
+    if (!normalizedPhone) {
+      setError("أدخل رقم جوال سعودي صحيح يبدأ بـ 05.");
+      return;
+    }
+
+    setBusy(true);
     try {
       const supabase = getSupabaseBrowserClient();
-      const { error: authError } = await supabase.auth.signInWithOAuth({
-        provider,
-        options: { redirectTo: window.location.origin + "/auth/callback" }
-      });
-      if (authError) throw authError;
+      const { data: sessionData } = await supabase.auth.getSession();
+
+      if (sessionData.session) {
+        const { error: updateError } = await supabase.auth.updateUser({
+          data: { phone: normalizedPhone },
+        });
+        if (updateError) throw updateError;
+      } else {
+        const { error: authError } = await supabase.auth.signInAnonymously({
+          options: { data: { phone: normalizedPhone } },
+        });
+        if (authError) {
+          if (/anonymous|disabled|not enabled/i.test(authError.message)) {
+            throw new Error("يلزم تفعيل تسجيل الدخول المجهول من إعدادات Supabase مرة واحدة.");
+          }
+          throw authError;
+        }
+      }
+      router.replace("/order");
     } catch (e) {
-      setError(e instanceof Error ? e.message : "تعذر بدء تسجيل الدخول");
-      setBusy("");
+      setError(e instanceof Error ? e.message : "تعذر تسجيل الدخول، حاول مرة أخرى.");
+      setBusy(false);
     }
   }
 
@@ -39,17 +77,30 @@ export default function HomePage() {
       <div className="mx-auto grid h-20 w-20 place-items-center rounded-3xl bg-emerald-900 text-4xl text-white">D</div>
       <p className="mt-5 text-center text-xs font-bold tracking-[.25em] text-emerald-700">DZRT TIME · SHARURAH</p>
       <h1 className="mt-2 text-center text-3xl font-black text-emerald-950">مرحباً بك</h1>
-      <p className="mt-3 text-center text-sm leading-7 text-gray-600">سجّل الدخول لمشاهدة المنتجات واختيار محل الاستلام المناسب لك.</p>
-      {loading ? <p className="mt-8 text-center text-sm text-gray-500">جارٍ التحقق من حسابك...</p> : <>
-        <button onClick={() => signIn("google")} disabled={!!busy} className="mt-8 w-full rounded-2xl border border-gray-200 px-5 py-4 font-bold text-gray-800 disabled:opacity-50">
-          {busy === "google" ? "جارٍ التحويل إلى Google..." : "المتابعة باستخدام Google"}
-        </button>
-        <button onClick={() => signIn("apple")} disabled={!!busy} className="mt-3 w-full rounded-2xl bg-black px-5 py-4 font-bold text-white disabled:opacity-50">
-          {busy === "apple" ? "جارٍ التحويل إلى Apple..." : "المتابعة باستخدام Apple"}
-        </button>
-      </>}
-      {error && <p role="alert" className="mt-4 rounded-xl bg-red-50 p-3 text-sm text-red-700">{error}</p>}
-      <p className="mt-6 text-center text-xs leading-6 text-gray-500">تسجيل الدخول لا يثبت العمر. يجب أن يكون العميل 18 عاماً أو أكثر، وسيتحقق المحل من العمر عند الاستلام.</p>
+      <p className="mt-3 text-center text-sm leading-7 text-gray-600">أدخل رقم جوالك للمتابعة إلى المتجر.</p>
+      {loading ? <p className="mt-8 text-center text-sm text-gray-500">جارٍ التحقق من جلستك...</p> : (
+        <form onSubmit={signIn} className="mt-8 space-y-4">
+          <label htmlFor="customer-phone" className="block text-sm font-bold text-gray-800">رقم الجوال</label>
+          <input
+            id="customer-phone"
+            type="tel"
+            inputMode="tel"
+            autoComplete="tel-national"
+            dir="ltr"
+            value={phone}
+            onChange={(e) => setPhone(e.target.value)}
+            placeholder="05xxxxxxxx"
+            maxLength={16}
+            required
+            className="w-full rounded-2xl border border-gray-200 px-4 py-4 text-left text-lg font-semibold outline-none focus:border-emerald-700"
+          />
+          <button type="submit" disabled={busy} className="w-full rounded-2xl bg-emerald-900 px-5 py-4 font-bold text-white disabled:opacity-50">
+            {busy ? "جارٍ الدخول..." : "دخول"}
+          </button>
+        </form>
+      )}
+      {error && <p role="alert" className="mt-4 rounded-xl bg-red-50 p-3 text-sm leading-6 text-red-700">{error}</p>}
+      <p className="mt-6 text-center text-xs leading-6 text-gray-500">لا نطلب الاسم أو رمز تحقق. رقم الجوال للتعريف وربط الطلبات فقط، ولا يثبت ملكية الرقم أو العمر. سيتحقق المحل من العمر عند الاستلام.</p>
     </section>
   </main>;
 }
