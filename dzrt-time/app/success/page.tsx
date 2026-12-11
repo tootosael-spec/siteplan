@@ -1,16 +1,23 @@
-"use client";
-
 import Link from "next/link";
-import { useSearchParams } from "next/navigation";
 
-export default function SuccessPage() {
-  const params = useSearchParams();
-  const code = params.get("code");
-  const shop = params.get("shop");
-  const payment = params.get("payment") === "MADA" ? "مدى" : "كاش";
-  const total = params.get("total");
-  const expires = params.get("expires");
-  const expiryText = expires ? new Date(expires).toLocaleString("ar-SA") : "";
+type Props = {
+  searchParams: {
+    code?: string;
+    shop?: string;
+    payment?: string;
+    total?: string;
+    expires?: string;
+  };
+};
+
+export default function SuccessPage({ searchParams }: Props) {
+  const code = searchParams.code;
+  const shop = searchParams.shop;
+  const payment = searchParams.payment === "MADA" ? "مدى" : "كاش";
+  const total = searchParams.total;
+  const expiryText = searchParams.expires
+    ? new Date(searchParams.expires).toLocaleString("ar-SA")
+    : "";
 
   return (
     <main className="flex min-h-screen items-center justify-center bg-[#f7faf8] px-5 py-10">
