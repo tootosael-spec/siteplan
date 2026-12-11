@@ -102,8 +102,8 @@ function makeFiles(blocks: Block[], tech: Tech, projectName: string, projectPage
       path: pagePaths[index],
       html: page.blocks.filter(b => !b.hidden).map(b => blockHtml(b, spaPageLinks)).join("\n")
     }));
-    const content = \`import { ref, onMounted, onUnmounted } from "vue";
-const pages = \${JSON.stringify(pageContents)};
+    const content = `import { ref, onMounted, onUnmounted } from "vue";
+const pages = ${JSON.stringify(pageContents)};
 const currentHtml = ref("");
 const updatePage = () => {
   const rawPath = window.location.hash.replace(/^#/, "") || "/";
@@ -111,7 +111,7 @@ const updatePage = () => {
   currentHtml.value = (pages.find(page => page.path === currentPath) || pages[0]).html;
 };
 onMounted(() => { updatePage(); window.addEventListener("hashchange", updatePage); });
-onUnmounted(() => window.removeEventListener("hashchange", updatePage));\`;
+onUnmounted(() => window.removeEventListener("hashchange", updatePage));`;
 
     return [
       { name: "src/App.vue", content: '<template><main class="page"><div v-html="currentHtml"></div></main></template>\n<script setup>\n' + content + '\n</script>\n<style>' + css + '</style>\n' },
