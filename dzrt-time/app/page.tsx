@@ -5,15 +5,24 @@ import { useRouter } from "next/navigation";
 import { getSupabaseBrowserClient } from "./lib/supabase-browser";
 
 function normalizeSaudiPhone(value: string) {
-  const westernDigits = value
+  const digits = value
     .replace(/[٠-٩]/g, (digit) => String("٠١٢٣٤٥٦٧٨٩".indexOf(digit)))
-    .replace(/[۰-۹]/g, (digit) => String("۰۱۲۳۴۵۶۷۸۹".indexOf(digit)));
-  let phone = westernDigits.replace(/[^0-9+]/g, "");
-  if (phone.startsWith("00966")) phone = "+966" + phone.slice(5);
-  else if (phone.startsWith("966")) phone = "+" + phone;
-  else if (phone.startsWith("05")) phone = "+966" + phone.slice(1);
-  else if (phone.startsWith("5")) phone = "+966" + phone;
-  return /^\+9665\d{8}$/.test(phone) ? phone : "";
+    .replace(/[۰-۹]/g, (digit) => String("۰۱۲۳۴۵۶۷۸۹".indexOf(digit)))
+    .replace(/[^0-9]/g, "");
+
+  if (digits.length === 10 && digits.startsWith("05")) {
+    return "+966" + digits.slice(1);
+  }
+  if (digits.length === 9 && digits.startsWith("5")) {
+    return "+966" + digits;
+  }
+  if (digits.length === 12 && digits.startsWith("9665")) {
+    return "+" + digits;
+  }
+  if (digits.length === 14 && digits.startsWith("009665")) {
+    return "+" + digits.slice(2);
+  }
+  return "";
 }
 
 export default function HomePage() {
