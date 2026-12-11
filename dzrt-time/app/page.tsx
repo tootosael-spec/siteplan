@@ -2,129 +2,111 @@
 
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
-import { getSupabaseBrowserClient } from "./lib/supabase-browser";
 
-function normalizeSaudiPhone(value: string) {
-  const digits = value
-    .replace(/[٠-٩]/g, (digit) => String("٠١٢٣٤٥٦٧٨٩".indexOf(digit)))
-    .replace(/[۰-۹]/g, (digit) => String("۰۱۲۳۴۵۶۷۸۹".indexOf(digit)))
-    .replace(/[^0-9]/g, "");
+type Shop = { id: string; name: string; city?: string; quantity: number };
+type Catalog = {
+  product: { name: string; strength?: string; cash_price: number; mada_price: number };
+  shops: Shop[];
+};
 
-  if (digits.length === 10 && digits.startsWith("05")) {
-    return "+966" + digits.slice(1);
-  }
-  if (digits.length === 9 && digits.startsWith("5")) {
-    return "+966" + digits;
-  }
-  if (digits.length === 12 && digits.startsWith("9665")) {
-    return "+" + digits;
-  }
-  if (digits.length === 14 && digits.startsWith("009665")) {
-    return "+" + digits.slice(2);
-  }
-  return "";
+const API = process.env.NEXT_PUBLIC_DZRT_API_URL;
+const API_KEY = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
+
+function stockState(quantity: number) {
+  if (quantity <= 0) return { label: "نفدت الكمية", color: "bg-red-100 text-red-800", dot: "bg-red-500" };
+  if (quantity <= 5) return { label: "كمية محدودة", color: "bg-amber-100 text-amber-800", dot: "bg-amber-500" };
+  return { label: "متوفر", color: "bg-emerald-100 text-emerald-800", dot: "bg-emerald-500" };
 }
 
 export default function HomePage() {
   const router = useRouter();
+  const [catalog, setCatalog] = useState<Catalog | null>(null);
   const [loading, setLoading] = useState(true);
-  const [phone, setPhone] = useState("");
-  const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
 
   useEffect(() => {
     let alive = true;
-
-    async function checkSession() {
-      try {
-        const supabase = getSupabaseBrowserClient();
-        const { data, error: sessionError } = await supabase.auth.getSession();
-        if (sessionError) throw sessionError;
-        if (!alive) return;
-
-        const savedPhone = data.session?.user?.user_metadata?.phone;
-        if (data.session && savedPhone) {
-          router.replace("/order");
-        } else {
-          setLoading(false);
-        }
-      } catch (e) {
-        if (!alive) return;
-        setError(e instanceof Error ? e.message : "تعذر الاتصال بخدمة تسجيل الدخول.");
-        setLoading(false);
-      }
-    }
-
-    checkSession();
+    fetch(API || "", { cache: "no-store", headers: { apikey: API_KEY || "" } })
+      .then(async (response) => {
+        const data = await response.json();
+        if (!response.ok) throw new Error(data.error || "تعذر تحميل المنتجات والمخزون");
+        if (!data.product || !Array.isArray(data.shops)) throw new Error("بيانات المتجر غير مكتملة");
+        return data as Catalog;
+      })
+      .then((data) => { if (alive) setCatalog(data); })
+      .catch((e) => { if (alive) setError(e instanceof Error ? e.message : "تعذر الاتصال بالمخزون حالياً"); })
+      .finally(() => { if (alive) setLoading(false); });
     return () => { alive = false; };
-  }, [router]);
+  }, []);
 
-  async function signIn(e: React.FormEvent<HTMLFormElement>) {
-    e.preventDefault();
-    setError("");
-    const normalizedPhone = normalizeSaudiPhone(phone);
-    if (!normalizedPhone) {
-      setError("أدخل رقم جوال سعودي صحيح يبدأ بـ 05.");
-      return;
-    }
+  const product = catalog?.product;
+  const totalStock = catalog?.shops.reduce((sum, shop) => sum + Number(shop.quantity || 0), 0) ?? 0;
+  const overall = stockState(totalStock);
 
-    setBusy(true);
-    try {
-      const supabase = getSupabaseBrowserClient();
-      const { data: sessionData } = await supabase.auth.getSession();
+  return (
+    <main dir="rtl" className="min-h-screen bg-white px-4 py-6 text-black sm:px-6">
+      <div className="mx-auto max-w-xl">
+        <header className="flex items-center justify-between border-b border-gray-100 pb-5">
+          <div>
+            <p className="text-xs font-bold tracking-widest text-gray-500">DZRT TIME · SHARURAH</p>
+            <h1 className="mt-1 text-2xl font-black">المتجر</h1>
+          </div>
+          <span className="grid h-12 w-12 place-items-center rounded-full border border-gray-200 text-xl font-black">D</span>
+        </header>
 
-      if (sessionData.session) {
-        const { error: updateError } = await supabase.auth.updateUser({
-          data: { phone: normalizedPhone },
-        });
-        if (updateError) throw updateError;
-      } else {
-        const { error: authError } = await supabase.auth.signInAnonymously({
-          options: { data: { phone: normalizedPhone } },
-        });
-        if (authError) {
-          if (/anonymous|disabled|not enabled/i.test(authError.message)) {
-            throw new Error("يلزم تفعيل تسجيل الدخول المجهول من إعدادات Supabase مرة واحدة.");
-          }
-          throw authError;
-        }
-      }
-      router.replace("/order");
-    } catch (e) {
-      setError(e instanceof Error ? e.message : "تعذر تسجيل الدخول، حاول مرة أخرى.");
-      setBusy(false);
-    }
-  }
+        <section className="py-8 text-center">
+          <h2 className="text-xl font-black">منتجاتنا</h2>
+          <p className="mt-2 text-sm text-gray-500">اختر المنتج وتأكد من توفره في المحل</p>
+        </section>
 
-  return <main dir="rtl" className="grid min-h-screen place-items-center bg-[#1769e0] px-5 py-10">
-    <section className="w-full max-w-md rounded-[2rem] border border-white bg-white p-7 shadow-sm">
-      <div className="mx-auto grid h-20 w-20 place-items-center rounded-3xl bg-blue-700 text-4xl text-white">D</div>
-      <p className="mt-5 text-center text-xs font-bold tracking-[.25em] text-black">DZRT TIME · SHARURAH</p>
-      <h1 className="mt-2 text-center text-3xl font-black text-black">مرحباً بك</h1>
-      <p className="mt-3 text-center text-sm leading-7 text-black">أدخل رقم جوالك للمتابعة إلى المتجر.</p>
-      {loading ? <p className="mt-8 text-center text-sm text-gray-500">جارٍ التحقق من جلستك...</p> : (
-        <form onSubmit={signIn} className="mt-8 space-y-4">
-          <label htmlFor="customer-phone" className="block text-sm font-bold text-black">رقم الجوال</label>
-          <input
-            id="customer-phone"
-            type="tel"
-            inputMode="tel"
-            autoComplete="tel-national"
-            dir="ltr"
-            value={phone}
-            onChange={(e) => setPhone(e.target.value)}
-            placeholder="05xxxxxxxx"
-            maxLength={16}
-            required
-            className="w-full rounded-2xl border border-gray-200 px-4 py-4 text-left text-lg font-semibold outline-none focus:border-blue-600"
-          />
-          <button type="submit" disabled={busy} className="w-full rounded-2xl bg-blue-700 px-5 py-4 font-bold text-white disabled:opacity-50">
-            {busy ? "جارٍ الدخول..." : "دخول"}
-          </button>
-        </form>
-      )}
-      {error && <p role="alert" className="mt-4 rounded-xl bg-red-50 p-3 text-sm leading-6 text-red-700">{error}</p>}
-      <p className="mt-6 text-center text-xs leading-6 text-black">لا نطلب الاسم أو رمز تحقق. رقم الجوال للتعريف وربط الطلبات فقط، ولا يثبت ملكية الرقم أو العمر. سيتحقق المحل من العمر عند الاستلام.</p>
-    </section>
-  </main>;
+        {loading ? (
+          <div className="py-16 text-center text-sm text-gray-500">جارٍ تحميل المنتجات وحالة المخزون...</div>
+        ) : error ? (
+          <div role="alert" className="rounded-2xl border border-red-100 bg-red-50 p-5 text-center text-sm text-red-800">{error}</div>
+        ) : product ? (
+          <section className="mx-auto max-w-sm text-center">
+            <div className="mx-auto grid h-44 w-44 place-items-center rounded-full border-[6px] border-gray-100 bg-gray-50 shadow-sm">
+              <div className="grid h-32 w-32 place-items-center rounded-full border border-gray-200 bg-white">
+                <span className="text-5xl font-black text-black">D</span>
+              </div>
+            </div>
+            <h3 className="mt-5 text-xl font-black">{product.name}</h3>
+            {product.strength && <p className="mt-1 text-sm text-gray-500">{product.strength}</p>}
+            <p className="mt-3 text-2xl font-black">{product.cash_price} ر.س</p>
+            <div className="mt-3 flex justify-center">
+              <span className={"inline-flex items-center gap-2 rounded-full px-4 py-2 text-sm font-bold " + overall.color}>
+                <span className={"h-2.5 w-2.5 rounded-full " + overall.dot} />
+                {overall.label}
+              </span>
+            </div>
+
+            <div className="mt-7 rounded-2xl border border-gray-100 bg-white p-4 text-right">
+              <h4 className="font-black">حالة المخزون حسب المحل</h4>
+              <div className="mt-3 divide-y divide-gray-100">
+                {catalog!.shops.map((shop) => {
+                  const status = stockState(Number(shop.quantity || 0));
+                  return (
+                    <div key={shop.id} className="flex items-center justify-between gap-3 py-3">
+                      <div>
+                        <p className="font-bold">{shop.name}</p>
+                        {shop.city && <p className="mt-1 text-xs text-gray-500">{shop.city}</p>}
+                      </div>
+                      <span className={"shrink-0 rounded-full px-3 py-1.5 text-xs font-bold " + status.color}>{status.label}</span>
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
+
+            <button onClick={() => router.push("/login")} className="mt-6 w-full rounded-2xl bg-black px-5 py-4 font-black text-white">
+              اطلب الآن
+            </button>
+            <p className="mt-4 text-xs leading-6 text-gray-500">الدفع عند الاستلام داخل المحل فقط. يشترط أن يكون المستلم 18 عاماً أو أكثر، ويتحقق المحل من العمر قبل التسليم.</p>
+          </section>
+        ) : null}
+
+        <footer className="mt-12 border-t border-gray-100 pt-5 text-center text-xs text-gray-400">DZRT TIME · SHARURAH</footer>
+      </div>
+    </main>
+  );
 }
