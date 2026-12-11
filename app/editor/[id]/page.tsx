@@ -38,6 +38,7 @@ export default function MatjariEditorPage({ params }: { params: { id: string } }
   const [draft, setDraft] = useState<StoreDraft>(initialDraft);
   const [blocks, setBlocks] = useState<StoreBlock[]>(initialBlocks);
   const [saved, setSaved] = useState(false);
+  const [hydrated, setHydrated] = useState(false);
   const [logoError, setLogoError] = useState("");
   const [editingId, setEditingId] = useState<string | null>(null);
   const storageKey = useMemo(() => `matjari-draft-${params.id}`, [params.id]);
@@ -54,14 +55,16 @@ export default function MatjariEditorPage({ params }: { params: { id: string } }
         if (Array.isArray(parsed.blocks) && parsed.blocks.length) setBlocks(parsed.blocks);
       }
     } catch { /* Keep the editor usable if a local draft is malformed. */ }
+    finally { setHydrated(true); }
   }, [storageKey]);
 
   useEffect(() => {
+    if (!hydrated) return;
     try {
       window.localStorage.setItem(storageKey, JSON.stringify({ draft, blocks }));
       setSaved(true);
     } catch { setSaved(false); }
-  }, [draft, blocks, storageKey]);
+  }, [draft, blocks, storageKey, hydrated]);
 
   function updateDraft<K extends keyof StoreDraft>(key: K, value: StoreDraft[K]) {
     setDraft((current) => ({ ...current, [key]: value }));
