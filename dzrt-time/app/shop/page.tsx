@@ -7,7 +7,7 @@ type Status = "available" | "limited" | "out_of_stock";
 type InventoryItem = { id: string; quantity: number; stock_status: Status; product: { id: string; name: string; strength?: string } | null };
 type ShopData = { linked: true; shop: { id: string; name: string; city: string }; inventory: InventoryItem[] } | { linked: false; request: { status: string; created_at: string } | null };
 
-const API = process.env.NEXT_PUBLIC_DZRT_API_URL || "";
+const API = process.env.NEXT_PUBLIC_DZRT_API_URL || "https://ohuzrzdwfvvkmzhsspoq.supabase.co/functions/v1/dzrt-api";
 const API_KEY = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY || "";
 let supabase: SupabaseClient | null = null;
 function client() {
