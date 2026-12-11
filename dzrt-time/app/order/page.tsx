@@ -11,7 +11,7 @@ type Catalog = {
   shops: Shop[];
 };
 
-const API = process.env.NEXT_PUBLIC_DZRT_API_URL;
+const API = process.env.NEXT_PUBLIC_DZRT_API_URL || "https://ohuzrzdwfvvkmzhsspoq.supabase.co/functions/v1/dzrt-api";
 const API_KEY = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
 
 async function apiPost(body: unknown) {
