@@ -4,7 +4,7 @@ import { useCallback, useEffect, useState } from "react";
 
 type Data = {
   shops: any[]; inventory: any[]; orders: any[]; reports: any[];
-  commissions: any[]; products: any[];
+  commissions: any[]; products: any[]; accessRequests: any[];
 };
 
 const money = (n: number) => Number(n || 0).toFixed(2) + " ر.س";
@@ -19,6 +19,9 @@ export default function AdminPage() {
   const [notice, setNotice] = useState("");
   const [data, setData] = useState<Data | null>(null);
   const [tab, setTab] = useState<"orders" | "stock" | "reports">("orders");
+  const [shopName, setShopName] = useState("");
+  const [shopPhone, setShopPhone] = useState("");
+  const [shopCity, setShopCity] = useState("شرورة");
 
   const load = useCallback(async () => {
     const response = await fetch("/api/admin/data", { cache: "no-store" });
@@ -103,7 +106,9 @@ export default function AdminPage() {
           </section>}
 
           {tab==="stock" && <section className="mt-4 space-y-3">
-            {data.shops.map(shop=><article key={shop.id} className="rounded-2xl bg-white p-4 shadow-sm"><h2 className="font-black">{shop.name}</h2><p className="text-xs text-gray-500">{shop.city}</p>
+            <div className="rounded-2xl bg-white p-4 shadow-sm"><h2 className="font-black">إضافة محل جديد</h2><div className="mt-3 grid gap-2"><input value={shopName} onChange={e=>setShopName(e.target.value)} placeholder="اسم المحل" className="rounded-xl border p-3" /><input value={shopPhone} onChange={e=>setShopPhone(e.target.value)} placeholder="رقم جوال صاحب المحل 05xxxxxxxx" inputMode="tel" dir="ltr" className="rounded-xl border p-3 text-left" /><input value={shopCity} onChange={e=>setShopCity(e.target.value)} placeholder="المدينة" className="rounded-xl border p-3" /><button disabled={busy || shopName.trim().length<2 || shopPhone.trim().length<9} onClick={()=>action({action:"create_shop",name:shopName,phone:shopPhone,city:shopCity},"تم إنشاء المحل وربط رقم جوال صاحبه.").then(()=>{setShopName("");setShopPhone("");})} className="rounded-xl bg-[#14543d] p-3 font-bold text-white disabled:opacity-50">إنشاء المحل</button></div></div>
+            {data.accessRequests?.length>0 && <div className="rounded-2xl border border-amber-200 bg-amber-50 p-4"><h2 className="font-black">طلبات ربط حسابات المحلات</h2>{data.accessRequests.map((request:any)=><div key={request.id} className="mt-3 rounded-xl bg-white p-3"><p className="font-bold">{request.dzrt_shops?.name || "محل"}</p><p className="mt-1 text-sm text-gray-600">رقم الجوال: {request.phone}</p><div className="mt-3 grid grid-cols-2 gap-2"><button disabled={busy} onClick={()=>action({action:"review_shop_access",request_id:request.id,decision:"APPROVED"},"تم اعتماد الحساب وربطه بالمحل.")} className="rounded-lg bg-emerald-700 p-2 text-sm font-bold text-white">اعتماد</button><button disabled={busy} onClick={()=>action({action:"review_shop_access",request_id:request.id,decision:"REJECTED"},"تم رفض طلب الربط.")} className="rounded-lg border border-red-300 p-2 text-sm font-bold text-red-700">رفض</button></div></div>)}</div>}
+            {data.shops.map(shop=><article key={shop.id} className="rounded-2xl bg-white p-4 shadow-sm"><h2 className="font-black">{shop.name}</h2><p className="text-xs text-gray-500">{shop.city}</p><div className="mt-2 flex items-center justify-between gap-2 border-t pt-2"><span className="text-xs text-gray-500">جوال المالك: {shop.owner_phone || "غير مسجل"}</span><button onClick={()=>{const phone=window.prompt("رقم جوال صاحب المحل:",shop.owner_phone||"");if(phone!==null) action({action:"set_shop_phone",shop_id:shop.id,phone},"تم حفظ رقم جوال صاحب المحل.");}} className="rounded-lg border px-3 py-2 text-xs font-bold">تعديل الرقم</button></div>
               {data.inventory.filter(i=>i.shop_id===shop.id).map(item=><div key={item.id} className="mt-3 flex items-center justify-between gap-3 border-t pt-3"><div><p className="font-bold">{data.products.find(p=>p.id===item.product_id)?.name || "المنتج"}</p><p className="text-xs text-gray-500">المتوفر حالياً: {item.quantity}</p></div><button onClick={()=>{const raw=window.prompt("أدخل الكمية الجديدة:",String(item.quantity)); if(raw!==null && /^\d+$/.test(raw)) action({action:"update_inventory",inventory_id:item.id,quantity:Number(raw)},"تم تحديث المخزون.");}} className="rounded-xl border border-[#14543d] px-4 py-2 text-sm font-bold text-[#14543d]">تعديل الكمية</button></div>)}
             </article>)}
           </section>}
