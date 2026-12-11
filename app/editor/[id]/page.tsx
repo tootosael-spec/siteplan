@@ -38,6 +38,8 @@ export default function MatjariEditorPage({ params }: { params: { id: string } }
   const [draft, setDraft] = useState<StoreDraft>(initialDraft);
   const [blocks, setBlocks] = useState<StoreBlock[]>(initialBlocks);
   const [saved, setSaved] = useState(false);
+  const [cloudStatus, setCloudStatus] = useState("");
+  const [cloudSaving, setCloudSaving] = useState(false);
   const [hydrated, setHydrated] = useState(false);
   const [logoError, setLogoError] = useState("");
   const [editingId, setEditingId] = useState<string | null>(null);
@@ -65,6 +67,29 @@ export default function MatjariEditorPage({ params }: { params: { id: string } }
       setSaved(true);
     } catch { setSaved(false); }
   }, [draft, blocks, storageKey, hydrated]);
+
+  async function saveToCloud() {
+    if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(params.id)) {
+      setCloudStatus("رابط المتجر يجب أن يحتوي على معرّف UUID صالح للحفظ السحابي.");
+      return;
+    }
+    setCloudSaving(true);
+    setCloudStatus("جارٍ حفظ نسخة في السحابة…");
+    try {
+      const response = await fetch("https://ohuzrzdwfvvkmzhsspoq.supabase.co/functions/v1/matjari-store?id=" + encodeURIComponent(params.id), {
+        method: "POST",
+        headers: { apikey: "sb_publishable_bETOdlRxomXIQBuAasCKFA_YIsv20WR", "Content-Type": "application/json" },
+        body: JSON.stringify({ data_json: { draft, blocks } }),
+      });
+      const result = await response.json();
+      if (!response.ok) throw new Error(result.error || "تعذر الحفظ السحابي.");
+      setCloudStatus("تم حفظ نسخة في Supabase بنجاح.");
+    } catch (error) {
+      setCloudStatus(error instanceof Error ? error.message : "تعذر الاتصال بقاعدة البيانات.");
+    } finally {
+      setCloudSaving(false);
+    }
+  }
 
   function updateDraft<K extends keyof StoreDraft>(key: K, value: StoreDraft[K]) {
     setDraft((current) => ({ ...current, [key]: value }));
@@ -107,12 +132,12 @@ export default function MatjariEditorPage({ params }: { params: { id: string } }
       <header className="sticky top-0 z-30 border-b border-slate-200/80 bg-white/90 backdrop-blur">
         <div className="mx-auto flex max-w-[1500px] items-center justify-between px-4 py-3 sm:px-6">
           <div className="flex items-center gap-3"><div className="grid h-10 w-10 place-items-center rounded-2xl bg-slate-900 text-lg font-black text-white">م</div><div><div className="text-lg font-black">متجري <span className="text-indigo-600">Matjari</span></div><div className="text-[11px] text-slate-500">منشئ المتاجر الذكي</div></div></div>
-          <div className="flex items-center gap-2 text-xs text-slate-500"><span className={`h-2 w-2 rounded-full ${saved ? "bg-emerald-500" : "bg-amber-500"}`} />{saved ? "تم الحفظ على هذا الجهاز" : "الحفظ المحلي غير متاح"}</div>
+          <div className="flex flex-wrap items-center justify-end gap-2"><span className="text-xs text-slate-500">{saved ? "محفوظ على هذا الجهاز" : "الحفظ المحلي غير متاح"}</span><button onClick={saveToCloud} disabled={cloudSaving || !hydrated} className="rounded-xl bg-indigo-600 px-3 py-2 text-xs font-bold text-white disabled:opacity-50">{cloudSaving ? "جارٍ الحفظ…" : "حفظ سحابي"}</button></div>
         </div>
       </header>
 
       <div className="mx-auto max-w-[1500px] px-4 py-6 sm:px-6 lg:py-8">
-        <div className="mb-6"><div className="mb-2 text-xs font-bold text-indigo-600">رابط إعداد المتجر · {params.id}</div><h1 className="text-2xl font-black sm:text-3xl">خلّنا نبني متجرك خطوة بخطوة</h1><p className="mt-2 text-sm text-slate-500">بيانات المتجر، ثم التصميم، ثم ترتيب أقسام متجرك وتخصيصها.</p><a href={`/summary/${encodeURIComponent(params.id)}`} className="mt-3 inline-flex rounded-xl border border-indigo-200 bg-indigo-50 px-4 py-2 text-xs font-bold text-indigo-700">عرض ملخص المتجر وتصدير JSON ←</a></div>
+        <div className="mb-6"><div className="mb-2 text-xs font-bold text-indigo-600">رابط إعداد المتجر · {params.id}</div><h1 className="text-2xl font-black sm:text-3xl">خلّنا نبني متجرك خطوة بخطوة</h1><p className="mt-2 text-sm text-slate-500">بيانات المتجر، ثم التصميم، ثم ترتيب أقسام متجرك وتخصيصها.</p><a href={`/summary/${encodeURIComponent(params.id)}`} className="mt-3 inline-flex rounded-xl border border-indigo-200 bg-indigo-50 px-4 py-2 text-xs font-bold text-indigo-700">عرض ملخص المتجر وتصدير JSON ←</a>{cloudStatus && <p className="mt-2 text-xs text-indigo-700">{cloudStatus}</p>}</div>
 
         <div className="mb-6 grid grid-cols-3 gap-2 rounded-2xl border border-slate-200 bg-white p-2">
           {([{n:1,label:"بيانات المتجر"},{n:2,label:"اختيار التصميم"},{n:3,label:"بناء الأقسام"}] as const).map(({n,label})=><button key={n} onClick={()=>{ if(n===1 || (n===2 && canContinue) || (n===3 && canContinue)) setStep(n); }} className={`flex items-center gap-2 rounded-xl px-2 py-3 text-right transition sm:gap-3 sm:px-3 ${step===n?"bg-slate-900 text-white shadow":"text-slate-500 hover:bg-slate-50"}`}><span className={`grid h-8 w-8 shrink-0 place-items-center rounded-full text-sm font-black ${step===n?"bg-white/15":"bg-slate-100 text-slate-600"}`}>{n}</span><b className="text-xs sm:text-sm">{label}</b></button>)}
