@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
-import { getSupabaseBrowserClient } from "./lib/supabase-browser";
+import { getSupabaseBrowserClient } from "../lib/supabase-browser";
 
 function normalizeSaudiPhone(value: string) {
   const digits = value
