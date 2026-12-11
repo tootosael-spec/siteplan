@@ -107,7 +107,7 @@ export default function OrderPage() {
       const { error: authError } = await supabase.auth.signInWithOAuth({
         provider: "google",
         options: {
-          scopes: "https://www.googleapis.com/auth/user.birthday.read",
+          scopes: "https://www.googleapis.com/auth/profile.agerange.read",
           redirectTo: window.location.origin + "/auth/callback?next=%2Forder",
           queryParams: { access_type: "offline", prompt: "consent" },
         },
@@ -165,7 +165,7 @@ export default function OrderPage() {
             <div className="rounded-2xl bg-dzrt-100 p-5 text-center">
               <div className="text-3xl">18+</div>
               <h2 className="mt-2 text-lg font-black">التحقق من العمر</h2>
-              <p className="mt-2 text-sm leading-6 text-gray-600">نقرأ تاريخ الميلاد من حساب Google إذا كان متاحاً. لا نحفظ تاريخ الميلاد، ونمنع الدخول إذا كان العمر أقل من 18 أو لم نستطع التحقق منه.</p>
+              <p className="mt-2 text-sm leading-6 text-gray-600">نقرأ الفئة العمرية فقط من حساب Google. لا نطلب أو نحفظ تاريخ الميلاد، ونمنع الدخول إذا كانت الفئة أقل من 18 أو لم توفر Google فئة عمرية.</p>
             </div>
             {error && <p role="alert" className="rounded-xl bg-red-50 p-3 text-sm text-red-700">{error}</p>}
             <button type="button" onClick={signIn} disabled={loginBusy} className="w-full rounded-2xl bg-dzrt-900 px-5 py-4 font-black text-white disabled:opacity-50">
