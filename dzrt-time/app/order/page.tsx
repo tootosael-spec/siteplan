@@ -97,7 +97,7 @@ export default function OrderPage() {
       <div className="mx-auto max-w-lg">
         <Link href="/" className="text-sm font-bold text-dzrt-800">← العودة للمتجر</Link>
         <h1 className="mt-6 text-3xl font-black">احجز للاستلام</h1>
-        <p className="mt-2 text-sm leading-6 text-gray-600">أكد عمرك للمتابعة. لا نطلب رقم الهوية أو تاريخ الميلاد أو تسجيل الدخول.</p>
+        <p className="mt-2 text-sm leading-6 text-gray-600">أكد عمرك للمتابعة. نسجل رقم جوالك فقط، ولا نطلب الاسم أو رمز تحقق.</p>
 
         {!authReady || loading ? (
           <div className="mt-7 rounded-2xl bg-white p-6 text-center text-gray-500">جارٍ تحميل المحلات...</div>
