@@ -112,7 +112,7 @@ export default function MatjariEditorPage({ params }: { params: { id: string } }
       </header>
 
       <div className="mx-auto max-w-[1500px] px-4 py-6 sm:px-6 lg:py-8">
-        <div className="mb-6"><div className="mb-2 text-xs font-bold text-indigo-600">رابط إعداد المتجر · {params.id}</div><h1 className="text-2xl font-black sm:text-3xl">خلّنا نبني متجرك خطوة بخطوة</h1><p className="mt-2 text-sm text-slate-500">بيانات المتجر، ثم التصميم، ثم ترتيب أقسام متجرك وتخصيصها.</p></div>
+        <div className="mb-6"><div className="mb-2 text-xs font-bold text-indigo-600">رابط إعداد المتجر · {params.id}</div><h1 className="text-2xl font-black sm:text-3xl">خلّنا نبني متجرك خطوة بخطوة</h1><p className="mt-2 text-sm text-slate-500">بيانات المتجر، ثم التصميم، ثم ترتيب أقسام متجرك وتخصيصها.</p><a href={`/summary/${encodeURIComponent(params.id)}`} className="mt-3 inline-flex rounded-xl border border-indigo-200 bg-indigo-50 px-4 py-2 text-xs font-bold text-indigo-700">عرض ملخص المتجر وتصدير JSON ←</a></div>
 
         <div className="mb-6 grid grid-cols-3 gap-2 rounded-2xl border border-slate-200 bg-white p-2">
           {([{n:1,label:"بيانات المتجر"},{n:2,label:"اختيار التصميم"},{n:3,label:"بناء الأقسام"}] as const).map(({n,label})=><button key={n} onClick={()=>{ if(n===1 || (n===2 && canContinue) || (n===3 && canContinue)) setStep(n); }} className={`flex items-center gap-2 rounded-xl px-2 py-3 text-right transition sm:gap-3 sm:px-3 ${step===n?"bg-slate-900 text-white shadow":"text-slate-500 hover:bg-slate-50"}`}><span className={`grid h-8 w-8 shrink-0 place-items-center rounded-full text-sm font-black ${step===n?"bg-white/15":"bg-slate-100 text-slate-600"}`}>{n}</span><b className="text-xs sm:text-sm">{label}</b></button>)}
