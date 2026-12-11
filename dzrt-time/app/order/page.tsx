@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
+import { getSupabaseBrowserClient } from "../lib/supabase-browser";
 
 type Shop = { id: string; name: string; city: string; quantity: number };
 type Catalog = {
@@ -31,12 +32,17 @@ export default function OrderPage() {
   const [payment, setPayment] = useState<"CASH" | "MADA">("CASH");
   const [ageConfirmed, setAgeConfirmed] = useState(false);
   const [loading, setLoading] = useState(true);
+  const [authReady, setAuthReady] = useState(false);
   const [sending, setSending] = useState(false);
   const [error, setError] = useState("");
 
   useEffect(() => {
     let alive = true;
-    fetch(API || "", { cache: "no-store", headers: { apikey: API_KEY || "" } })
+    getSupabaseBrowserClient().auth.getSession().then(({ data, error: authError }) => {
+      if (!alive) return;
+      if (authError || !data.session) { router.replace("/"); return; }
+      setAuthReady(true);
+      fetch(API || "", { cache: "no-store", headers: { apikey: API_KEY || "" } })
       .then(async (r) => {
         const data = await r.json();
         if (!r.ok) throw new Error(data.error || "تعذر تحميل المحلات والمخزون");
@@ -50,8 +56,9 @@ export default function OrderPage() {
       })
       .catch(() => alive && setError("تعذر الاتصال بالمخزون حالياً. حاول مرة أخرى لاحقاً."))
       .finally(() => alive && setLoading(false));
+    }).catch(() => router.replace("/"));
     return () => { alive = false; };
-  }, []);
+  }, [router]);
 
   const selectedShop = catalog?.shops.find((s) => s.id === shopId);
   const price = payment === "CASH" ? catalog?.product.cash_price : catalog?.product.mada_price;
@@ -92,7 +99,7 @@ export default function OrderPage() {
         <h1 className="mt-6 text-3xl font-black">احجز للاستلام</h1>
         <p className="mt-2 text-sm leading-6 text-gray-600">أكد عمرك للمتابعة. لا نطلب رقم الهوية أو تاريخ الميلاد أو تسجيل الدخول.</p>
 
-        {loading ? (
+        {!authReady || loading ? (
           <div className="mt-7 rounded-2xl bg-white p-6 text-center text-gray-500">جارٍ تحميل المحلات...</div>
         ) : !catalog ? (
           <div className="mt-7 rounded-2xl bg-white p-6 text-center text-red-700">{error || "المخزون غير متاح حالياً"}</div>
