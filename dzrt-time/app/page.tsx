@@ -10,7 +10,7 @@ function normalizeSaudiPhone(value: string) {
   else if (phone.startsWith("966")) phone = "+" + phone;
   else if (phone.startsWith("05")) phone = "+966" + phone.slice(1);
   else if (phone.startsWith("5")) phone = "+966" + phone;
-  return /^\\+9665\\d{8}$/.test(phone) ? phone : "";
+  return /^\+9665\d{8}$/.test(phone) ? phone : "";
 }
 
 export default function HomePage() {
