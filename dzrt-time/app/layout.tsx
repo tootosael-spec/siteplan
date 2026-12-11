@@ -3,7 +3,7 @@ import "./globals.css";
 
 export const metadata: Metadata = {
   title: "Dzrt Time | شرورة",
-  description: "اطلب Dzrt Time - Mint 6mg واستلمه من أقرب محل في شرورة."
+  description: "احجز Dzrt Time - Mint 6mg بعد التحقق من الفئة العمرية عبر Google واستلمه من المحل."
 };
 
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
