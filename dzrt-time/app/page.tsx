@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import { getSupabaseBrowserClient } from "./lib/supabase-browser";
 
 function normalizeSaudiPhone(value: string) {
-  let phone = value.replace(/[\\s()-]/g, "");
+  let phone = value.replace(/[\s()-]/g, "");
   if (phone.startsWith("00966")) phone = "+966" + phone.slice(5);
   else if (phone.startsWith("966")) phone = "+" + phone;
   else if (phone.startsWith("05")) phone = "+966" + phone.slice(1);
