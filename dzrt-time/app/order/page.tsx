@@ -11,6 +11,7 @@ type Catalog = {
 };
 
 const API = process.env.NEXT_PUBLIC_DZRT_API_URL;
+const API_KEY = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
 
 export default function OrderPage() {
   const router = useRouter();
@@ -26,7 +27,7 @@ export default function OrderPage() {
 
   useEffect(() => {
     let alive = true;
-    fetch(API || "", { cache: "no-store" })
+    fetch(API || "", { cache: "no-store", headers: { apikey: API_KEY || "" } })
       .then(async (r) => {
         const data = await r.json();
         if (!r.ok) throw new Error(data.error || "تعذر تحميل المحلات والمخزون");
@@ -57,7 +58,7 @@ export default function OrderPage() {
     try {
       const response = await fetch(API || "", {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers: { "Content-Type": "application/json", apikey: API_KEY || "" },
         body: JSON.stringify({
           customer_name: name,
           customer_phone: phone,
