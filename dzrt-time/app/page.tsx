@@ -46,7 +46,7 @@ export default function HomePage() {
       </section>
 
       <footer className="border-t border-gray-200 bg-white px-5 py-6 text-center text-xs text-gray-500">
-        موثق في معروف - Dzrt Time
+        Dzrt Time · شرورة
       </footer>
     </main>
   );
