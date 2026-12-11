@@ -100,6 +100,41 @@ export default function StoreSummaryPage({ params }: { params: { id: string } })
     a.href = url; a.download = `matjari-${params.id}.json`; a.click();
     URL.revokeObjectURL(url);
   }
+  function downloadStandaloneStore() {
+    if (!data) return;
+    const safeData = JSON.stringify({ storeId: params.id, ...data }).replace(/</g, "\\u003c");
+    const html = `<!doctype html>
+<html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${(data.draft.storeName || "متجري").replace(/[<>&"]/g, "")}</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f8fafc;color:#172033;font-family:Tahoma,Arial,sans-serif;line-height:1.8}.wrap{max-width:1080px;margin:auto;padding:20px}.brand{text-align:center;padding:28px 12px}.brand img{max-width:110px;max-height:90px;object-fit:contain}.brand h1{margin:8px 0;font-size:28px}.block{background:white;border:1px solid #e5e7eb;border-radius:22px;padding:22px;margin:16px 0;overflow:hidden}.block img{display:block;width:100%;max-height:340px;object-fit:cover;border-radius:15px;margin:12px 0}.hero{text-align:center;background:#111827;color:white}.hero img{max-height:420px}.btn{display:inline-block;background:#16a34a;color:white;text-decoration:none;padding:10px 22px;border-radius:999px;margin-top:12px;font-weight:bold}.muted{color:#64748b}.products{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:12px}.product{border:1px solid #e5e7eb;border-radius:15px;padding:14px}.footer{text-align:center;color:#94a3b8;font-size:12px;padding:22px}
+</style></head><body><main class="wrap"><header class="brand" id="brand"></header><div id="content"></div><footer class="footer">تم إنشاء هذا المتجر بواسطة متجري</footer></main>
+<script>
+const store = ${safeData};
+const esc = v => String(v ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const d = store.draft || {};
+const brand = document.getElementById("brand");
+brand.innerHTML = (d.logo ? '<img src="'+esc(d.logo)+'" alt="شعار المتجر">' : '') + '<h1>'+esc(d.storeName || "متجري")+'</h1>';
+const content = document.getElementById("content");
+const labels = {hero:"",categories:"تسوق حسب التصنيف",products:"منتجاتنا",discount:"عروض خاصة",reviews:"آراء العملاء",whyUs:"لماذا تختارنا؟"};
+(store.blocks || []).forEach(block => {
+ const section = document.createElement("section");
+ section.className = "block " + (block.type === "hero" ? "hero" : "");
+ const title = block.title || labels[block.type] || "";
+ const image = block.image ? '<img src="'+esc(block.image)+'" alt="">' : "";
+ const text = block.text ? '<p>'+esc(block.text)+'</p>' : "";
+ const button = block.buttonText ? '<a class="btn" href="'+(d.whatsapp ? 'https://wa.me/'+encodeURIComponent(d.whatsapp.replace(/\\D/g,'')) : '#')+'">'+esc(block.buttonText)+'</a>' : "";
+ section.innerHTML = (title ? '<h2>'+esc(title)+'</h2>' : "") + image + text + button;
+ content.appendChild(section);
+});
+if(!content.children.length) content.innerHTML = '<p class="muted">سيتم إضافة محتوى المتجر قريباً.</p>';
+</script></body></html>`;
+    const blob = new Blob([html], { type: "text/html;charset=utf-8" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url; a.download = `matjari-store-${params.id}.html`; a.click();
+    URL.revokeObjectURL(url);
+  }
+
   async function copyText(value: string) {
     await navigator.clipboard.writeText(value);
     setCopied(true);
@@ -158,6 +193,7 @@ export default function StoreSummaryPage({ params }: { params: { id: string } })
             <pre dir="ltr" className="max-h-96 overflow-auto rounded-xl bg-slate-950 p-4 text-left text-[11px] leading-5 text-emerald-200">{json}</pre>
             <div className="mt-4 flex flex-wrap gap-2">
               <button onClick={downloadJson} className="rounded-xl bg-slate-900 px-4 py-3 text-sm font-bold text-white">تنزيل JSON</button>
+              <button onClick={downloadStandaloneStore} className="rounded-xl bg-emerald-700 px-4 py-3 text-sm font-bold text-white">تنزيل متجر HTML مستقل</button>
               <button onClick={() => copyText(json)} className="rounded-xl border px-4 py-3 text-sm font-bold">نسخ JSON</button>
               <button onClick={saveToDatabase} className="rounded-xl border border-indigo-200 bg-indigo-50 px-4 py-3 text-sm font-bold text-indigo-700">حفظ نسخة في قاعدة البيانات</button>
             </div>
