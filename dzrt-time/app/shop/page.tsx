@@ -42,13 +42,13 @@ export default function ShopPage() {
       try {
         if (!API || !API_KEY || !process.env.NEXT_PUBLIC_SUPABASE_URL) throw new Error("إعدادات الاتصال غير مكتملة");
         const auth = client();
-        let { data: sessionData } = await auth.auth.getSession();
-        if (!sessionData.session) {
+        const { data: sessionData } = await auth.auth.getSession();
+        let accessToken = sessionData.session?.access_token || "";
+        if (!accessToken) {
           const signed = await auth.auth.signInAnonymously();
           if (signed.error) throw signed.error;
-          sessionData = { session: signed.data.session };
+          accessToken = signed.data.session?.access_token || "";
         }
-        const accessToken = sessionData.session?.access_token || "";
         if (!accessToken) throw new Error("تعذر إنشاء جلسة دخول مجهولة");
         if (alive) setToken(accessToken);
         await load(accessToken);
