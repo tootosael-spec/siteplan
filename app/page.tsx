@@ -102,9 +102,19 @@ function makeFiles(blocks: Block[], tech: Tech, projectName: string, projectPage
       path: pagePaths[index],
       html: page.blocks.filter(b => !b.hidden).map(b => blockHtml(b, spaPageLinks)).join("\n")
     }));
-    const content = "const pages = " + JSON.stringify(pageContents) + ";\nconst rawPath = window.location.hash.replace(/^#/, "") || "/";\nconst currentPath = rawPath.length > 1 && rawPath.endsWith("/") ? rawPath.slice(0, -1) : rawPath;\nconst content = (pages.find(page => page.path === currentPath) || pages[0]).html;";
+    const content = \`import { ref, onMounted, onUnmounted } from "vue";
+const pages = \${JSON.stringify(pageContents)};
+const currentHtml = ref("");
+const updatePage = () => {
+  const rawPath = window.location.hash.replace(/^#/, "") || "/";
+  const currentPath = rawPath.length > 1 && rawPath.endsWith("/") ? rawPath.slice(0, -1) : rawPath;
+  currentHtml.value = (pages.find(page => page.path === currentPath) || pages[0]).html;
+};
+onMounted(() => { updatePage(); window.addEventListener("hashchange", updatePage); });
+onUnmounted(() => window.removeEventListener("hashchange", updatePage));\`;
+
     return [
-      { name: "src/App.vue", content: '<template><main class="page"><div v-html="content"></div></main></template>\n<script setup>\n' + content + '\n</script>\n<style>' + css + '</style>\n' },
+      { name: "src/App.vue", content: '<template><main class="page"><div v-html="currentHtml"></div></main></template>\n<script setup>\n' + content + '\n</script>\n<style>' + css + '</style>\n' },
       { name: "src/main.js", content: 'import { createApp } from "vue"; import App from "./App.vue"; createApp(App).mount("#app");' },
       { name: "index.html", content: '<!doctype html><html lang="ar" dir="rtl"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>' + esc(projectName) + '</title></head><body><div id="app"></div><script type="module" src="/src/main.js"></script></body></html>' },
       { name: "vite.config.js", content: 'import { defineConfig } from "vite"; import vue from "@vitejs/plugin-vue"; export default defineConfig({ plugins: [vue()] });' },
@@ -113,7 +123,8 @@ function makeFiles(blocks: Block[], tech: Tech, projectName: string, projectPage
     ];
   }
   const reactCases = allPages.map((page, index) => 'if (path === ' + JSON.stringify(pagePaths[index]) + ') return <main className="page">\n' + jsxForBlocks(page.blocks, spaPageLinks) + '\n</main>;').join("\n");
-  const reactComponent = 'import "./styles.css";\nexport default function App() { const rawPath = window.location.hash.replace(/^#/, "") || "/"; const path = rawPath.length > 1 && rawPath.endsWith("/") ? rawPath.slice(0, -1) : rawPath; ' + reactCases + ' return <main className="page">\n' + jsxForBlocks(allPages[0].blocks, pageLinks) + '\n</main>; }\n';
+  const reactComponent = 'import { useEffect, useState } from "react";\nimport "./styles.css";\nexport default function App() { const [path, setPath] = useState(() => window.location.hash.replace(/^#/, "") || "/"); useEffect(() => { const update = () => setPath(window.location.hash.replace(/^#/, "") || "/"); window.addEventListener("hashchange", update); return () => window.removeEventListener("hashchange", update); }, []); ' + reactCases + ' return <main className="page">\n' + jsxForBlocks(allPages[0].blocks, spaPageLinks) + '\n</main>; }\n';
+
   const reactFiles: ExportFile[] = [
     { name: "src/App.tsx", content: reactComponent },
     { name: "src/main.tsx", content: 'import React from "react"; import { createRoot } from "react-dom/client"; import App from "./App"; createRoot(document.getElementById("root")!).render(<React.StrictMode><App /></React.StrictMode>);' },
