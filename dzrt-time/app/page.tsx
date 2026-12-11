@@ -96,15 +96,15 @@ export default function HomePage() {
     }
   }
 
-  return <main dir="rtl" className="grid min-h-screen place-items-center bg-[#f7faf8] px-5 py-10">
-    <section className="w-full max-w-md rounded-[2rem] border border-emerald-100 bg-white p-7 shadow-sm">
-      <div className="mx-auto grid h-20 w-20 place-items-center rounded-3xl bg-emerald-900 text-4xl text-white">D</div>
-      <p className="mt-5 text-center text-xs font-bold tracking-[.25em] text-emerald-700">DZRT TIME · SHARURAH</p>
-      <h1 className="mt-2 text-center text-3xl font-black text-emerald-950">مرحباً بك</h1>
-      <p className="mt-3 text-center text-sm leading-7 text-gray-600">أدخل رقم جوالك للمتابعة إلى المتجر.</p>
+  return <main dir="rtl" className="grid min-h-screen place-items-center bg-[#1769e0] px-5 py-10">
+    <section className="w-full max-w-md rounded-[2rem] border border-white bg-white p-7 shadow-sm">
+      <div className="mx-auto grid h-20 w-20 place-items-center rounded-3xl bg-blue-700 text-4xl text-white">D</div>
+      <p className="mt-5 text-center text-xs font-bold tracking-[.25em] text-black">DZRT TIME · SHARURAH</p>
+      <h1 className="mt-2 text-center text-3xl font-black text-black">مرحباً بك</h1>
+      <p className="mt-3 text-center text-sm leading-7 text-black">أدخل رقم جوالك للمتابعة إلى المتجر.</p>
       {loading ? <p className="mt-8 text-center text-sm text-gray-500">جارٍ التحقق من جلستك...</p> : (
         <form onSubmit={signIn} className="mt-8 space-y-4">
-          <label htmlFor="customer-phone" className="block text-sm font-bold text-gray-800">رقم الجوال</label>
+          <label htmlFor="customer-phone" className="block text-sm font-bold text-black">رقم الجوال</label>
           <input
             id="customer-phone"
             type="tel"
@@ -116,15 +116,15 @@ export default function HomePage() {
             placeholder="05xxxxxxxx"
             maxLength={16}
             required
-            className="w-full rounded-2xl border border-gray-200 px-4 py-4 text-left text-lg font-semibold outline-none focus:border-emerald-700"
+            className="w-full rounded-2xl border border-gray-200 px-4 py-4 text-left text-lg font-semibold outline-none focus:border-blue-600"
           />
-          <button type="submit" disabled={busy} className="w-full rounded-2xl bg-emerald-900 px-5 py-4 font-bold text-white disabled:opacity-50">
+          <button type="submit" disabled={busy} className="w-full rounded-2xl bg-blue-700 px-5 py-4 font-bold text-white disabled:opacity-50">
             {busy ? "جارٍ الدخول..." : "دخول"}
           </button>
         </form>
       )}
       {error && <p role="alert" className="mt-4 rounded-xl bg-red-50 p-3 text-sm leading-6 text-red-700">{error}</p>}
-      <p className="mt-6 text-center text-xs leading-6 text-gray-500">لا نطلب الاسم أو رمز تحقق. رقم الجوال للتعريف وربط الطلبات فقط، ولا يثبت ملكية الرقم أو العمر. سيتحقق المحل من العمر عند الاستلام.</p>
+      <p className="mt-6 text-center text-xs leading-6 text-black">لا نطلب الاسم أو رمز تحقق. رقم الجوال للتعريف وربط الطلبات فقط، ولا يثبت ملكية الرقم أو العمر. سيتحقق المحل من العمر عند الاستلام.</p>
     </section>
   </main>;
 }
